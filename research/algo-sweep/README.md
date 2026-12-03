@@ -171,3 +171,34 @@ meaningful, zone edges, the elite cutoff).
 Hit rate still isn't profit: these are favourite-priced props, so a pick only
 pays when the book's price is longer than the break-even odds. Results are in
 `out/venom_replica.json`.
+
+## Touchdown model search (December 2026)
+
+`td2_backtest.py` re-runs the finalists of a search for a better anytime-TD
+model. It goes walk-forward from 2021 through 2026 week 12. Choices were made on 2021-2024; 2025-2026 was scored
+once at the end. `td2_features.py` builds the candidate features: expected TDs
+by yard line, end-zone targets, designed QB runs, snap share, teammates ruled
+out (from the injury report, and also from who actually played),
+previous-season rates and weather. `td2_live_record.py` grades the
+published 2026 boards from the receipts.
+
+- 39 configurations on 2021-2024: feature groups, LightGBM, XGBoost,
+  gradient boosting settings, logistic and spline-logistic models, blends,
+  and training from 2019 instead of 2020. The list is in `out/td2_configs.csv`.
+- Best on 2021-2024: a 50/50 blend of a spline logistic model and a small
+  five-seed GBM, with snap share. Its Brier was 0.1357, against 0.1373 for the live model trained the same way.
+- Holdout 2025-2026: Brier 0.13262 against 0.13284 (difference -0.0002, 95%
+  interval -0.0007 to +0.0002). Top 5 was 99/150 against 105/150 and top 10
+  was 180/300 for both. In 2026 alone the blend was slightly worse. Not
+  adopted. Three other seed sets gave the same result (holdout Brier
+  0.13260-0.13265).
+- `td_backtest.py` trains from 2020, but `publish.py` trains from 2019. That makes
+  the walk-forward understate the live model in 2021-2022 (Brier 0.1379
+  against 0.1373 on 2021-2024). The two match on 2025-2026.
+- Live 2026, weeks 4-12: top 5 34/43, top 10 58/86. Expected was about 24
+  and 45. In weeks 10, 11 and 12 a top-10 player never played: Kenneth Walker III twice,
+  Puka Nacua (listed Doubtful) and Bhayshul Tuten. The site's `topTenRecord` skips any week with an
+  ungraded top-10 player, so those weeks drop out of the site's record unless
+  its own injury capture removed the player first.
+
+Results: `out/td2_backtest.json`, `out/td2_holdout.json` (with seed sets).
