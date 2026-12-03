@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { readFile } from 'node:fs/promises';
-import { documentForPath, injectMetadata } from './metadata.mjs';
+import { documentForPath, injectMetadata, sitemapPages } from './metadata.mjs';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
@@ -30,7 +30,8 @@ export default defineConfig({
           if (req.url?.split('?')[0] === `${basePath.replace(/\/$/, '')}/sitemap.xml`) {
             const origin = new URL(process.env.PUBLIC_SITE_URL || 'https://probablesports.com').origin;
             const prefix = basePath.replace(/\/$/, '');
-            const urls = ['/', '/touchdowns', '/pickem', '/parlays', '/power-ratings', '/qb-rankings', '/games', '/teams', '/usage', '/defense-vs-position', '/red-zone', '/performance', '/methodology'].map(p => `<url><loc>${origin}${prefix}${p}</loc></url>`).join('');
+            // Same stable pages as the production sitemap (serve.mjs), without the live player and game pages.
+            const urls = sitemapPages().map(p => `<url><loc>${origin}${prefix}${p}</loc></url>`).join('');
             res.setHeader('Content-Type', 'application/xml; charset=utf-8');
             res.end(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`);
             return;

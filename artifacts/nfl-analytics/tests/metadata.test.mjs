@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { documentForPath, injectMetadata, sitemapPages } from '../metadata.mjs';
 
@@ -80,4 +81,78 @@ test('the bowl pool page is indexed only from noon Eastern on matchup day', asyn
   assert.match(launched.tags, /name="robots" content="index, follow"/);
   assert.ok(!sitemapPages(before).includes('/pools/bowls'));
   assert.ok(sitemapPages(after).includes('/pools/bowls'));
+});
+
+test('indexed pages carry structured data and a server-rendered heading for crawlers', async () => {
+  const now = Date.parse('2026-12-03T12:00:00Z');
+  const home = await documentForPath('/', { now, apiOrigin: 'http://127.0.0.1:9' });
+  assert.match(home.tags, /<script type="application\/ld\+json">/);
+  const graph = JSON.parse(home.tags.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@graph'];
+  assert.deepEqual(graph.map(node => node['@type']).slice(0, 3), ['Organization', 'WebSite', 'WebPage']);
+  assert.match(home.body, /<h1 class="gl-title">Today’s best picks, <span>priced against the books\.<\/span><\/h1>/);
+  assert.match(home.body, /href="\/receipts"/);
+  const html = injectMetadata('<head><!-- GRIDLINE_META --></head><body><div id="root"></div></body>', home);
+  assert.match(html, /<div id="root"><div class="consumer-shell gl-app/);
+  // With the API unreachable, no list is shown rather than a made-up one.
+  assert.doesNotMatch(home.body, /gl-sport-list/);
+  const ratings = await documentForPath('/power-ratings', { now, apiOrigin: 'http://127.0.0.1:9' });
+  assert.match(ratings.tags, /"@type":"Dataset"/);
+  // Private pages keep an empty root and no structured data.
+  const admin = await documentForPath('/admin/settings', { now });
+  assert.equal(admin.body, undefined);
+  assert.doesNotMatch(admin.tags, /ld\+json/);
+});
+
+test('unknown addresses answer 404, known app routes do not', async () => {
+  const missing = await documentForPath('/not-a-page');
+  assert.equal(missing.status, 404);
+  assert.match(missing.tags, /noindex, nofollow/);
+  assert.match(missing.tags, /Page not found/);
+  for (const path of ['/my-picks', '/share', '/sign-in/factor-one', '/admin', '/cbb', '/pools/bowls']) {
+    assert.equal((await documentForPath(path, { now: Date.parse('2026-12-03T12:00:00Z') })).status, 200, path);
+  }
+});
+
+test('every fixed route in App.tsx is known to the server, so a new page never ships as a 404', async () => {
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  const routes = [...new Set([...app.matchAll(/path="([^"]+)"/g)].map(match => match[1]))]
+    .filter(path => !path.includes(':') && !path.includes('*'));
+  assert.ok(routes.length > 20, 'expected to find the app routes');
+  for (const path of routes) {
+    const result = await documentForPath(path, { apiOrigin: 'http://127.0.0.1:9', now: Date.parse('2026-12-03T12:00:00Z') });
+    assert.notEqual(result.status, 404, `${path} is routed in App.tsx but the server answers 404; add it to metadata.mjs`);
+  }
+});
+
+test('touchdown lists in the first paint come from the API answer, escaped', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async url => new Response(JSON.stringify(String(url).endsWith('/api/consumer/touchdowns') ? {
+      status: 'available', season: 2026, week: 14,
+      picks: [{ rank: 1, name: 'A.J. <Test>', position: 'WR', team: 'KC', opponent: 'BUF', isHome: true, kickoff: '2099-01-01T18:00:00Z', probability: 0.412 }],
+    } : {}), { status: 200 });
+    const result = await documentForPath('/touchdowns', { apiOrigin: 'http://127.0.0.1:8', now: Date.parse('2026-12-03T12:00:00Z') });
+    assert.match(result.body, /href="\/td\/aj-test"/);
+    assert.match(result.body, /A\.J\. &lt;Test&gt;/);
+    assert.match(result.body, /41%/);
+    assert.match(result.body, /2026 season · Week 14/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('game pages describe the event with the API kickoff time', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      gameId: 'game-2', season: 2026, week: 14, kickoffTime: '2026-12-06T18:00:00.000Z', venue: 'Arrowhead Stadium', gameState: 'scheduled',
+      matchup: { away: { name: 'Away Team', abbreviation: 'AWY' }, home: { name: 'Home Team', abbreviation: 'HOM' } }, finalScore: null,
+    }), { status: 200 });
+    const found = await documentForPath('/games/game-2');
+    assert.match(found.tags, /"@type":"SportsEvent"/);
+    assert.match(found.tags, /"startDate":"2026-12-06T18:00:00.000Z"/);
+    assert.match(found.body, /Away Team at Home Team/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

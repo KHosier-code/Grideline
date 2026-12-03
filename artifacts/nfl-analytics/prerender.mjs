@@ -64,7 +64,7 @@ function rowList(rows) {
 }
 
 const card = (title, body, more) => `<section class="gl-card gl-sport-card"><header class="gl-sport-card-head"><div><h2>${escape(title)}</h2></div>`
-  + `${more ? `<div class="gl-sport-card-side">${link(more[0], `${more[1]} ›`)}</div>` : ''}</header>${body}</section>`;
+  + `${more ? `<div class="gl-sport-card-side">${link(more[0], `${more[1]} ›`).replace('<a ', '<a class="gl-link" ')}</div>` : ''}</header>${body}</section>`;
 
 const prose = sections => `<div class="gl-prose">${sections.map(([title, ...paragraphs]) =>
   `<section class="gl-card"><h2>${escape(title)}</h2>${paragraphs.map(text => `<p>${escape(text)}</p>`).join('')}</section>`).join('')}</div>`;
