@@ -17,19 +17,20 @@ export default function CbbMethodology() {
       <h2>The ratings</h2>
       <p>Every Division I team gets three numbers from its box scores: points scored per 100 possessions, points allowed per 100 possessions, and possessions per game. They&apos;re adjusted for every opponent the team has played and for home court, with recent games counting more.</p>
       <p>Before a team has played much, its ratings lean on last season. How much depends on how much of last season&apos;s production is back, and on what transfers bring in from their old teams. A team that kept its starters keeps more of last year&apos;s rating than one that rebuilt through the portal.</p>
-      <p>Our line for a game is each offense against the other&apos;s defense, times the possessions we expect, plus home court (about 3.8 points) unless the game is on a neutral floor.</p>
+      <p>If a player sat out his team&apos;s last game, we assume he&apos;s still out: the team loses about 0.6 points of margin for every 10% of its season production that&apos;s missing.</p>
+      <p>Our line for a game is each offense against the other&apos;s defense, times the possessions we expect, plus home court (about 3 points) unless the game is on a neutral floor.</p>
     </section>
 
     <section className="gl-card">
       <h2>How we tested it</h2>
       <p>We picked the model&apos;s settings on the 2020-21 to 2022-23 seasons, then tested it untouched on the next three: 17,290 games, each predicted using only games played before it.</p>
       <ul>
-        <li>Our line missed the final margin by 9.1 points on average. The closing sportsbook line missed by 8.8.</li>
-        <li>Against closing lines, our side won 50.2% of the time: no edge.</li>
-        <li>Against 2025-26 opening lines, games where we disagreed by 2–4 points won 52.0% and 4–6 points won 54.3%. The line then moved our way about twice as often as against us.</li>
-        <li>Disagreements of 6+ points against openers looked great (74%), but most were stale or mistaken openers that books fixed fast, so we don&apos;t count on them.</li>
+        <li>Our line missed the final margin by 9.0 points on average. The closing sportsbook line missed by 8.8.</li>
+        <li>Against closing lines, our side won 50.4% of the time: no edge. That held in every season, conference tier and month we checked, and a search over 590 betting rules on earlier seasons found nothing that held up on later ones.</li>
+        <li>Against 2025-26 opening lines (the only season we have openers for), games where we disagreed by 2–6 points won 52.0%, below break-even and within chance. The line then moved our way about 2.5 times as often as against us, so the model knows some of what sharp bettors know, just not enough to beat the price.</li>
+        <li>Disagreements of 6+ points against openers won 74%, but those openers then moved about 8 points toward us on average: mostly stale or mistaken lines that books fixed fast, so we don&apos;t count on them.</li>
       </ul>
-      <p>Break-even at standard −110 pricing is 52.4%, so the honest summary is: a small edge, if any, and only if you bet before the line moves. Totals showed no edge at all, so we show our total but don&apos;t pick them.</p>
+      <p>Break-even at standard −110 pricing is 52.4%, so the honest summary is: no proven edge against the spread. Totals showed no edge at all, so we show our total but don&apos;t pick them.</p>
     </section>
 
     {!picks && <section className="gl-card">
