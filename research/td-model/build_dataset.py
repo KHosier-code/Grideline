@@ -94,6 +94,20 @@ def upcoming_rows(games, players):
     cand = recent.merge(last_games, on=["team", "week"])
     cand = cand[(cand.targets + cand.carries) > 0]
     cand = cand.sort_values("week").groupby("player_id").tail(1)[["player_id", "name", "position", "team"]]
+    # Players back from two or more missed games: 5+ targets and carries a game
+    # this season (a regular, not a backup who once got a carry). They're marked
+    # `returning` with their last game's week; publish.py keeps them only if that
+    # week's roster lists them active for the same team and the injury report
+    # had them Out or Doubtful since (Week 13 of 2026: Josh Jacobs, Kenneth
+    # Walker III, Jordan Addison; not a regular who was benched).
+    touches = recent.assign(touches=recent.targets + recent.carries)
+    touches = touches[touches.touches > 0].sort_values("week")
+    regular = touches.groupby("player_id").touches.mean() >= 5
+    used = touches.groupby("player_id").tail(1)
+    used = used[used.player_id.map(regular)]
+    back = used[~used.player_id.isin(cand.player_id)].rename(columns={"week": "last_week"})
+    back = back[["player_id", "name", "position", "team", "last_week"]]
+    cand = pd.concat([cand.assign(returning=0), back.assign(returning=1)], ignore_index=True)
     rows = cand.merge(slate, on="team")
     for c in ["targets", "carries", "receptions", "receiving_yards", "rushing_yards", "rushing_tds", "receiving_tds", "tds"]:
         rows[c] = 0.0
