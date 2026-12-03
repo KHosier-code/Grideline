@@ -39,6 +39,16 @@ export function visitSource(referrer: string, ownHost: string) {
   return 'other';
 }
 
+/**
+ * Crawlers and preview bots that run the page's code (Googlebot renders
+ * JavaScript) would otherwise count as visitors who arrive "direct" and never
+ * come back. Anything that says it's a bot, a headless browser or automation
+ * isn't counted.
+ */
+export function isLikelyBot(userAgent: string, webdriver = false) {
+  return webdriver || /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|prerender|facebookexternalhit|embedly|quora link|vkshare|whatsapp|telegram|discord|skype|bingpreview|google-inspectiontool|chrome-lighthouse|phantomjs|puppeteer|playwright/i.test(userAgent);
+}
+
 /** Paths that are never counted. */
 export const uncountedPath = (path: string) => /^\/(admin|sign-in|sign-up)(\/|$)/.test(path);
 
@@ -62,6 +72,7 @@ export function countPageView(path: string) {
   const store = storage();
   if (path.startsWith('/admin')) { try { store?.setItem(OWNER_KEY, '1'); } catch { /* ignore */ } }
   if (uncountedPath(path)) return;
+  if (isLikelyBot(navigator.userAgent, Boolean(navigator.webdriver))) return;
   try { if (store?.getItem(OWNER_KEY)) return; } catch { /* ignore */ }
   let last: string | null = null;
   try { last = store?.getItem(LAST_VISIT_KEY) ?? null; } catch { /* ignore */ }
@@ -73,6 +84,7 @@ export function countPageView(path: string) {
 /** Counts a product event, e.g. a bowl sheet being built ("confidence-25-mixed"). */
 export function countEvent(event: 'bowl_sheet_built' | 'bowl_sheet_copied' | 'newsletter_signup', detail?: string) {
   if (typeof window === 'undefined') return;
+  if (isLikelyBot(navigator.userAgent, Boolean(navigator.webdriver))) return;
   try { if (storage()?.getItem(OWNER_KEY)) return; } catch { /* ignore */ }
   send({ page: window.location.pathname, event, ...(detail ? { detail } : {}) });
 }

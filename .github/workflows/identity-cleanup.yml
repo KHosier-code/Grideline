@@ -1,0 +1,41 @@
+name: Identity cleanup
+
+# Removes repeated player-identity history from the database and compacts
+# the tables (api-server lib/identity-prune.ts). It keeps every distinct
+# player link and ID pair. The same cleanup also runs after every weekly
+# identity rebuild, so this is only needed to catch up. Run it from the
+# Actions tab: "Run workflow".
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: identity-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GRIDLINE_INGEST_URL: ${{ secrets.GRIDLINE_INGEST_URL }}
+      GRIDLINE_INGEST_TOKEN: ${{ secrets.GRIDLINE_INGEST_TOKEN }}
+    steps:
+      - name: Clean up and compact
+        run: |
+          base="${GRIDLINE_INGEST_URL%/}/api/ops"
+          auth="Authorization: Bearer $GRIDLINE_INGEST_TOKEN"
+          curl -sS -m 60 -X POST -H "$auth" "$base/identity-prune"; echo
+          # Deleting millions of rows and compacting can take a while; follow it.
+          for i in $(seq 1 110); do
+            sleep 30
+            curl -sS -m 60 -H "$auth" "$base/identity-prune" -o status.json || continue
+            state=$(jq -r .status status.json)
+            echo "$(date -u +%H:%M:%S) $state"
+            if [ "$state" = "done" ]; then
+              jq -r '.results[] | "\(.table): \(.deleted) rows removed\(if .vacuumed then ", compacted" else "" end)\(if .error then " | ERROR: \(.error)" else "" end)"' status.json
+              if jq -e '[.results[] | select(.error)] | length > 0' status.json > /dev/null; then exit 1; fi
+              curl -sS -m 60 -H "$auth" "$base/database-size" | jq -r '"Database now: \(.bytes / 1048576 | floor) MB"'
+              exit 0
+            fi
+          done
+          echo "Still running after 55 minutes; check again with another run later."; exit 1

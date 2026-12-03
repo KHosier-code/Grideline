@@ -4,6 +4,7 @@ import { logger } from "./logger";
 import { refreshPlayerIdentityCrosswalk, syncNflversePlayers } from "./nflverse-players";
 import { syncSleeperPlayers } from "./sleeper";
 import { refreshSleeperIdentityMappings } from "./sleeper-identity";
+import { pruneIdentityHistory } from "./identity-prune";
 
 /**
  * Sleeper's depth charts plus the identity mapping that ties them to nflverse
@@ -25,7 +26,9 @@ export async function syncSleeperDepth(options?: { jobKey?: string; scheduledFor
       jobKey: options?.jobKey,
       scheduledFor: options?.scheduledFor,
     });
-    return { ...result, identityImport, crosswalk, identityMapping };
+    // Each rebuild appends a near-identical copy of every link; drop the repeats.
+    const identityPrune = await pruneIdentityHistory();
+    return { ...result, identityImport, crosswalk, identityMapping, identityPrune };
   } catch (error) {
     // Mapping is advisory evidence and must not turn a successful
     // Sleeper snapshot capture into a failed provider sync.
