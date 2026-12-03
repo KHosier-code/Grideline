@@ -20,6 +20,7 @@ import { syncEspnInjuries } from "./availability";
 import { sleeperSyncIntervalMs, syncSleeperPlayers } from "./sleeper";
 import { refreshSleeperIdentityMappings } from "./sleeper-identity";
 import { refreshPlayerIdentityCrosswalk, syncNflversePlayers } from "./nflverse-players";
+import { identityRebuildDue } from "./personnel-refresh";
 import { syncNflverseHistory } from "./nflverse";
 import { rebuildPregameFeatures } from "./features";
 import { rebuildPregamePersonnelContextFeatures } from "./personnel-context";
@@ -1085,7 +1086,13 @@ async function runClaimedJob(job: typeof schedulerJobsTable.$inferSelect & { own
       });
       const snapshotId = (result as { snapshotId?: string } | null)?.snapshotId;
       const sourceCapturedAt = (result as { sourceCapturedAt?: string } | null)?.sourceCapturedAt;
-      if (snapshotId && sourceCapturedAt) {
+      // The identity rebuild appends a full copy of every player ID (about
+      // 130 MB) each time nflverse's player file changes, which is most days.
+      // Like the GitHub "Players" job (lib/personnel-refresh.ts), the worker
+      // rebuilds only on Tuesdays (Eastern); Sleeper snapshots stay daily.
+      if (snapshotId && sourceCapturedAt && !identityRebuildDue()) {
+        result = { ...(resultMetadata(result) as Record<string, unknown>), identityMapping: { status: "skipped", reason: "weekly" } };
+      } else if (snapshotId && sourceCapturedAt) {
         try {
           const identityImport = await syncNflversePlayers();
           const crosswalk = await refreshPlayerIdentityCrosswalk(new Date(sourceCapturedAt));
