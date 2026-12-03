@@ -66,7 +66,7 @@ export function LinePicks({ market, views, visible, now, label, season }: { mark
     <div className="gl-pool-list">{ranked.map(({ pick, points }) => <Row key={pick.view.game.gameId} pick={pick} points={points} now={now} />)}</div>
     {missing > 0 && <p className="gl-note">{missing} {missing === 1 ? 'game has' : 'games have'} no pick yet because the line or our projection isn&apos;t posted.</p>}
     <p className="gl-note">{market === 'spread'
-      ? 'Each pick is the side of the sportsbook spread our projection likes, ranked by the gap in points. Picking every game this way hit about 51-53% against closing lines in our tests, so treat small gaps as coin flips. Gaps of 4+ points against the opening line were the one rule that held up (about 59% at the opener, 54% at the close, 2021-2026).'
+      ? 'Each pick is the side of the sportsbook spread our projection likes, ranked by the gap in points. Picking every game this way hit about 50% against closing lines in our tests, so treat these as coin flips. Gaps of 4+ points against the opening line once tested better, but that test knew who actually started at quarterback; using only the starter known on Monday, they went 157-157 at the opener (2021-2026).'
       : 'Each pick is over or under the sportsbook total by where our projected total lands, ranked by the gap in points. Our totals have not beaten closing totals in testing, so treat these as a second opinion.'} Lines are the latest DraftKings or FanDuel number we captured, and finished games are graded against that number.</p>
   </>;
 }

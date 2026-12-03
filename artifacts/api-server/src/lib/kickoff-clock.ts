@@ -36,7 +36,18 @@ const PICKS_RECENT_MS = 3 * 60 * MINUTE;
 export type ClockTask =
   | { kind: "odds" | "weather" | "injuries"; key: string; kickoff: Date }
   | { kind: "picks"; key: string; kickoff: Date }
+  | { kind: "early"; key: string }
   | { kind: "scores"; key: string };
+
+/**
+ * Monday's early-line run, 12:40 UTC (the workflow's cron, just after the
+ * early-pick window opens at 12:00 UTC). In November 2026 GitHub ran that cron
+ * up to 10 hours late or skipped it, so early picks posted Monday evening.
+ */
+export function earlyRunStart(now: Date) {
+  if (now.getUTCDay() !== 1) return null;
+  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12, 40);
+}
 
 const within = (now: number, start: number, end: number) => now >= start && now < end;
 
@@ -78,6 +89,10 @@ export function dueClockTasks(now: Date, kickoffs: Date[], done: ReadonlySet<str
   if (times.some((time) => within(t, time, time + 4 * 60 * MINUTE))) {
     const slot = new Date(Math.floor(t / (15 * MINUTE)) * 15 * MINUTE);
     tasks.push({ kind: "scores", key: `scores:${slot.toISOString()}` });
+  }
+  const early = earlyRunStart(now);
+  if (early !== null && within(t, early, early + 30 * MINUTE)) {
+    tasks.push({ kind: "early", key: `early:${new Date(early).toISOString()}` });
   }
   return tasks.filter((task) => !done.has(task.key));
 }
@@ -177,6 +192,15 @@ async function runTask(task: ClockTask, now: Date): Promise<string> {
       if (latest && now.getTime() - latest.generatedAt.getTime() < PICKS_RECENT_MS) {
         return `skipped: picks published at ${latest.generatedAt.toISOString()}`;
       }
+      return dispatchWeeklyPicks();
+    }
+    case "early": {
+      // Only in season: some game kicks off within the next 10 days.
+      const [next] = await db.select({ kickoff: gamesTable.kickoffTime }).from(gamesTable).where(and(
+        isNotNull(gamesTable.kickoffTime), gte(gamesTable.kickoffTime, now),
+        lte(gamesTable.kickoffTime, new Date(now.getTime() + 10 * 24 * 60 * MINUTE)),
+      )).limit(1);
+      if (!next) return "skipped: no games in the next 10 days";
       return dispatchWeeklyPicks();
     }
   }

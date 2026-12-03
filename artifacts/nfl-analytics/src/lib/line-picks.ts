@@ -4,9 +4,10 @@ import type { GameView, Side } from './pick-sheet';
  * Spread and over/under picks for Pool Picks. Each is Gridline's lean against
  * the sportsbook number: the side our projection likes, ranked by how far our
  * number is from the book's. In walk-forward tests every-game spread leans hit
- * about 51-53% against the close, so the gap is shown as a lean, not a lock.
- * The one rule that held up was a gap of 4+ points (see research/algo-sweep),
- * so those games get their own label.
+ * about 50% against the close, so the gap is shown as a lean, not a lock.
+ * Gaps of 4+ points get their own label. They once back-tested well at the
+ * opener, but only because the test knew the actual starting QB; with Monday's
+ * information they broke even (research/game-model/README.md, Dec 2026).
  */
 export type LineMarket = 'spread' | 'total';
 export type TotalSide = 'over' | 'under';

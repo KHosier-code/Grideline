@@ -175,8 +175,9 @@ export function lineValueSummary(games: LineValueGame[]) {
 /**
  * The opener-gap signal from research/algo-sweep: when Gridline's line is 4+
  * points off the opening spread, its side covered 58.8% at the opener over
- * 2021-2026 (53.7% at the close). Shown as a watch list, not picks, until the
- * live record backs it up.
+ * 2021-2026 (53.7% at the close) in the first back-test. That test used the QB
+ * who actually started; with the starter known on Monday it went 157-157
+ * (research/game-model/README.md, Dec 2026). Shown as a watch list, not picks.
  */
 export const WATCH_GAP = 4;
 
