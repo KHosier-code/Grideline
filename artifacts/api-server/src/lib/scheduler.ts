@@ -21,6 +21,7 @@ import { sleeperSyncIntervalMs, syncSleeperPlayers } from "./sleeper";
 import { refreshSleeperIdentityMappings } from "./sleeper-identity";
 import { refreshPlayerIdentityCrosswalk, syncNflversePlayers } from "./nflverse-players";
 import { identityRebuildDue } from "./personnel-refresh";
+import { pruneIdentityHistory } from "./identity-prune";
 import { syncNflverseHistory } from "./nflverse";
 import { rebuildPregameFeatures } from "./features";
 import { rebuildPregamePersonnelContextFeatures } from "./personnel-context";
@@ -1102,6 +1103,8 @@ async function runClaimedJob(job: typeof schedulerJobsTable.$inferSelect & { own
             jobKey: job.jobKey,
             scheduledFor: scheduledFor ?? undefined,
           });
+          // Each rebuild appends a near-identical copy of every link; drop the repeats.
+          await pruneIdentityHistory();
           result = {
             ...(resultMetadata(result) as Record<string, unknown>),
             identityImport,

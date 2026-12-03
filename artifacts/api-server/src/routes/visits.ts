@@ -1,10 +1,11 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { and, desc, eq } from "drizzle-orm";
 import * as zod from "zod/v4";
 import { db, weeklyReportsTable } from "@workspace/db";
 import { createRateLimiter } from "../lib/newsletter";
 import { addVisit, visitDay, VISIT_EVENTS, VISIT_SOURCES, type VisitCounts } from "../lib/visit-counts";
+import { ingestAuthorized } from "../lib/ingest-auth";
+import { identityPruneStatus, startIdentityPrune } from "../lib/identity-prune";
 
 const router: IRouter = Router();
 
@@ -50,15 +51,6 @@ router.post("/visit", async (req, res): Promise<void> => {
   }
 });
 
-function ingestAuthorized(req: import("express").Request) {
-  const expected = process.env.GRIDLINE_INGEST_TOKEN ?? process.env.TD_PICKS_INGEST_TOKEN;
-  const header = req.get("authorization");
-  const provided = header?.startsWith("Bearer ") ? header.slice(7) : "";
-  if (!expected || expected.length < 24 || !provided) return false;
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  return timingSafeEqual(digest(provided), digest(expected));
-}
-
 /** The last N days of counts, newest first, for the daily check job. */
 router.get("/ops/visits", async (req, res): Promise<void> => {
   if (!ingestAuthorized(req)) {
@@ -76,6 +68,27 @@ router.get("/ops/visits", async (req, res): Promise<void> => {
     req.log.error({ error }, "Visit counts read failed");
     res.status(503).json({ error: "Database unavailable" });
   }
+});
+
+/**
+ * Player-identity history cleanup (lib/identity-prune.ts), for the
+ * "Identity cleanup" workflow. It also runs after every weekly rebuild.
+ */
+router.post("/ops/identity-prune", (req, res): void => {
+  if (!ingestAuthorized(req)) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  res.status(202).json({ status: startIdentityPrune() ? "started" : "already running" });
+});
+
+router.get("/ops/identity-prune", (req, res): void => {
+  if (!ingestAuthorized(req)) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  res.set("Cache-Control", "no-store");
+  res.json(identityPruneStatus() ?? { status: "idle" });
 });
 
 export default router;
