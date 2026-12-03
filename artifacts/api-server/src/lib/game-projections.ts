@@ -471,12 +471,21 @@ export function spreadLockSummary(locks: SpreadLock[]) {
  * FanDuel spread captured closest to that post (within EARLY_QUOTE_WINDOW),
  * so it's a number a reader could bet. Graded there, with closing line value.
  * Stop rule, set before any results: if the first EARLY_STOP_AFTER graded
- * picks win under EARLY_STOP_RATE, no new picks are made.
+ * picks win under EARLY_STOP_RATE, no new picks are made. The rate was 50%
+ * until Dec 3, 2026, when it was raised to break-even at -110 (before the
+ * 30th graded pick): the back-test edge turned out to come from knowing the
+ * actual starting QB, so the picks are expected to break even at best.
+ *
+ * From EARLY_STRICT_QUOTES_FROM, the graded line is the latest quote captured
+ * at or before the post (else the first one after), so a quote seen after a
+ * pick was posted can't set it. Earlier picks keep the closest-in-time rule
+ * they were posted under.
  */
 export const EARLY_GAP = 4;
 export const EARLY_START = new Date("2026-10-19T12:00:00Z");
 export const EARLY_STOP_AFTER = 30;
-export const EARLY_STOP_RATE = 0.5;
+export const EARLY_STOP_RATE = 0.524;
+export const EARLY_STRICT_QUOTES_FROM = new Date("2026-12-07T12:00:00Z");
 const EARLY_QUOTE_BEFORE_MS = 3 * 3_600_000;
 const EARLY_QUOTE_AFTER_MS = 6 * 3_600_000;
 /** Days back from the kickoff's Eastern date to the Monday that opens its NFL week. */
@@ -533,13 +542,17 @@ export function earlyLinePicks(
   for (const [gameId, { game, postedAt }] of first) {
     const kickoff = kickoffDate(game.kickoff)!;
     const quotes = quotesByGame.get(gameId) ?? [];
-    // Each book's quote closest to the post, within the window.
+    // Each book's quote for the post, within the window: the latest at or
+    // before it (else the first after) from EARLY_STRICT_QUOTES_FROM, the
+    // closest in time before then.
     const near = PICK_BOOKS.flatMap((sportsbook) => {
       const inWindow = bookQuotes(quotes, sportsbook, kickoff).filter((quote) => {
         const offset = quote.capturedAt.getTime() - postedAt.getTime();
         return offset >= -EARLY_QUOTE_BEFORE_MS && offset <= EARLY_QUOTE_AFTER_MS;
-      });
-      const best = inWindow.sort((a, b) => Math.abs(a.capturedAt.getTime() - postedAt.getTime()) - Math.abs(b.capturedAt.getTime() - postedAt.getTime()))[0];
+      }).sort((a, b) => a.capturedAt.getTime() - b.capturedAt.getTime());
+      const best = postedAt >= EARLY_STRICT_QUOTES_FROM
+        ? inWindow.filter((quote) => quote.capturedAt <= postedAt).at(-1) ?? inWindow.find((quote) => quote.capturedAt > postedAt)
+        : [...inWindow].sort((a, b) => Math.abs(a.capturedAt.getTime() - postedAt.getTime()) - Math.abs(b.capturedAt.getTime() - postedAt.getTime()))[0];
       return best ? [best] : [];
     });
     if (!near.length) continue;
