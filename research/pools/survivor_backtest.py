@@ -13,17 +13,19 @@ out. Strategies compared:
             method on log win chances), re-solved every week. This week uses
             the closing line; later weeks use ratings fitted to the spreads
             known at the time, never later lines.
-- pool:     plan, but also counts how many other entrants a pick leaves
-            alive: score = chance x future plan x E[1 / (1 + rivals left)],
-            with rivals assumed to pick the biggest favorites. Aims at
-            winning the pool rather than surviving.
+- plan-0.7: plan with week k ahead weighted 0.7^k (log scale).
+- pool:     plan-0.7, then the top 8 favorites re-scored by how many other
+            entrants a pick leaves alive: log chance + discounted plan +
+            log E[1 / (1 + rivals left)], with rivals assumed to pick team t
+            with weight exp(15 x this week's chance). The site's planner
+            (pool-strategy.ts survivorPlan). Aims at winning the pool.
 
 Survival is scored two ways: the chance a path survives each week if the
 closing lines are right (product of its win chances) and whether it actually
 survived. Pools are simulated with rivals who favor the week's biggest
 favorites, on outcomes drawn from the closing lines and on the real results.
 
-usage: python survivor_backtest.py games.csv [--sims 4000] [--pools 10,25,100]
+usage: python survivor_backtest.py games.csv [--sims 4000] [--pools 10,25,100] [--beta 8] [--smart 0.2]
 """
 from __future__ import annotations
 
@@ -119,7 +121,7 @@ def share_left(chances, opponent_of, shares, rivals, pick, draws=400, rng=None):
     return float(np.mean((1 - (1 - pi) ** k) / (k * pi)))
 
 
-def pick_pool(table, week, used, rivals=0, shares=None, opponent_of=None, crowd=1.0, discount=1.0, horizon=None,
+def pick_pool(table, week, used, rivals=0, shares=None, opponent_of=None, crowd=1.0, discount=0.7, horizon=None,
               candidates=8, values=None, left=None, **_):
     """The plan's score plus `crowd` x log E[1 / (1 + rivals left)]. `values`
     (future_values) and `left` (share_left by team) can be passed in when cached."""
@@ -141,7 +143,7 @@ STRATEGIES = {
     "save": pick_save,
     "plan": pick_plan,
     "plan-8wk": lambda *a, **k: pick_plan(*a, horizon=8, **k),
-    "plan-fade": lambda *a, **k: pick_plan(*a, discount=0.85, **k),
+    "plan-0.7": lambda *a, **k: pick_plan(*a, discount=0.7, **k),
     "pool": pick_pool,
 }
 
@@ -207,7 +209,7 @@ def survival_table(seasons, years, strategies, checkpoints=(4, 8, 10, 12, 14, 18
 # ---------- pools ----------
 
 def simulate_pool(s: Season, pool, sims, rng, strategy, real=False, beta=PUBLIC_BETA, beta_spread=0.4,
-                  smart_share=0.0, chunk=500, strategy_kwargs=None, per_sim=False, forecast_used=True,
+                  smart_share=0.0, chunk=500, strategy_kwargs=None, per_sim=False, forecast_used=False,
                   forecast_beta=PUBLIC_BETA):
     """Your share of the pot (1 = sole winner, 1/k for a k-way split), averaged
     over simulated pools of `pool` entrants (you and pool-1 rivals).
@@ -329,7 +331,7 @@ def main():
     parser.add_argument("--sims", type=int, default=4000)
     parser.add_argument("--pools", default="10,25,100")
     parser.add_argument("--seed", type=int, default=7)
-    parser.add_argument("--strategies", default="greedy,save,plan,plan-8wk,pool")
+    parser.add_argument("--strategies", default="greedy,plan,plan-0.7,pool")
     parser.add_argument("--years", default="2019-2026")
     parser.add_argument("--skip-pools", action="store_true")
     parser.add_argument("--smart", type=float, default=0.0, help="share of rivals who use the full-season plan")

@@ -338,8 +338,8 @@ the same 1,500 simulations, and +2.25 with 4,000.
 - A bowl with no picks yet (0% and 0%) counts as missing pick data. Before,
   it was read as "1% pick team A", and the tuner faded that team.
 - Offline tests: `test_bowls_daily.py`.
-- Time: all 30 sheets for 41 bowls took 67 s (search with `min_z` 2), well
-  inside the 30-minute job limit.
+- Time: all 30 sheets for 41 bowls take about 100 s, well inside the
+  30-minute job limit.
 - Not checkable from here (ESPN is blocked): whether the 2026 Bowl Mania
   slug and the scoreboard's `dates=2026&seasontype=3` query return this
   season's bowls. Run the workflow by hand with upload off once matchups
