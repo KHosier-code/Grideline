@@ -15,6 +15,7 @@ import pandas as pd
 
 import backtest
 from backtest import summarize
+import availability
 from ratings import Params, Ratings, load_games
 from roster import RosterPrior, design, player_seasons, turnover
 
@@ -24,10 +25,14 @@ BASE = Params()
 FIRST_DATA, LAST = 2019, 2026
 
 
+LEAGUE = {}  # final (average efficiency, home edge, tempo) by season
+
+
 def final_ratings(season, prior, params):
     games = load_games(DATA, season)
     teams = sorted(set(games.home) | set(games.away))
     model = Ratings(teams, prior, params).fit(games, games.date.max() + pd.Timedelta(days=1))
+    LEAGUE[season] = (model.mu, model.hca, model.pace)
     return model.snapshot()
 
 
@@ -59,7 +64,18 @@ def roster_prior(season):
             for team, o, d in zip(rows[season].index, off, dfn)}, model
 
 
-def run(seasons, params, use_roster):
+def missing(season, games):
+    """{(game_id, team): share of production that sat out the team's previous game}."""
+    f = availability.backtest_features(pd.read_parquet(f"{DATA}/player_box_{season}.parquet"), games.game_id)
+    return dict(zip(zip(f.game_id, f.team), f.missing))
+
+
+def run(seasons, params, use_roster, live=True):
+    """Walk-forward predictions. live=True does what daily.py does: game days
+    in Eastern time (a morning run sees every game from earlier days), league
+    averages anchored to last season's until this season's games take over,
+    and the availability.py adjustment. live=False is the original backtest
+    (UTC days, no anchor, no availability)."""
     out = []
     for season in seasons:
         if use_roster:
@@ -69,13 +85,17 @@ def run(seasons, params, use_roster):
             prior, p = finals[season - 1], params
         games = load_games(DATA, season)
         teams = sorted(set(games.home) | set(games.away))
-        model = Ratings(teams, prior, p)
+        model = Ratings(teams, prior, p, league=LEAGUE[season - 1] if live else None)
+        out_of = missing(season, games) if live else {}
+        day_of = (games.date - pd.Timedelta(hours=5)).dt.normalize() if live else games.date.dt.normalize()
         preds = []
-        for day, today in games.groupby(games.date.dt.normalize()):
-            model.fit(games[games.date < day], day)
+        for day, today in games.groupby(day_of):
+            model.fit(games[day_of < day], day + pd.Timedelta(hours=16) if live else day)
             for g in today.itertuples():
                 hp, ap, _ = model.predict(g.home, g.away, g.neutral)
-                preds.append((g.game_id, hp - ap, hp + ap))
+                gid = str(g.game_id)
+                shift = availability.POINTS_PER_SHARE * (out_of.get((gid, g.away), 0.0) - out_of.get((gid, g.home), 0.0))
+                preds.append((g.game_id, hp - ap + shift, hp + ap))
         out.append(games.merge(pd.DataFrame(preds, columns=["game_id", "pred_margin", "pred_total"]), on="game_id"))
     return pd.concat(out)
 

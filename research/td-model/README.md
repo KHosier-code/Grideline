@@ -32,7 +32,7 @@ Before ranking, players who aren't on the active roster that week are removed.
 
 ## Results
 
-Trained on 2020–2023, tested on 2025 and 2026 weeks 1–3 (6,925 player-games the model never saw).
+From the first research run (not updated since): trained on 2020–2023, tested on 2025 and 2026 weeks 1–3 (6,925 player-games the model never saw).
 
 | Method | Top-10 weekly hit rate | AUC | Brier |
 |---|---:|---:|---:|
@@ -48,6 +48,31 @@ track record 0.730, matchup 0.730, game context 0.729. Usage matters most. The
 other groups overlap heavily, so removing any one of them changes little.
 In particular, opponent defense vs. position adds almost nothing once usage and
 Vegas totals are known.
+
+## Looking for a better model (December 2026)
+
+Walk-forward on 2021 through 2026 week 12: each season is predicted by a model
+trained on the seasons before it. Configurations were chosen on 2021-2024;
+2025 and 2026 were scored once, at the end, for the two finalists. Details,
+scripts and every configuration tried are in `../algo-sweep` (`td2_*`).
+
+| Holdout, 2025 + 2026 wk 1-12 (9,817 player-games) | Brier | Log loss | Top 5 | Top 10 |
+|---|---:|---:|---:|---:|
+| Live model (trained from 2019, as `publish.py` does) | 0.1328 | 0.4218 | 105/150 | 180/300 |
+| Spline logistic + snap share | 0.1329 | 0.4216 | 101/150 | 174/300 |
+| Spline logistic + small GBM blend + snap share | 0.1326 | 0.4208 | 99/150 | 180/300 |
+
+On 2021-2024 the blend looked clearly better (Brier 0.1357 against 0.1373).
+On the holdout the gain shrank to 0.0002 (95% interval -0.0007 to +0.0002)
+and its top 5 was 6 picks worse. It was the best of 39 configurations, so the
+live model stays as it is. What didn't help either: expected TDs by yard line, end-zone
+targets, previous-season rates, weather, and teammates ruled out on the injury
+report. Snap share helped on 2021-2024 but not on 2025-2026.
+
+Live 2026 record, weeks 4-12 (graded from the receipts the way the site builds
+its board): top 5 34/43 (79%), top 10 58/86 (67%). The model expected about
+57% and 52%. Back-tested on the same weeks, the live model gets 37/45 and
+61/90, so 2026 has simply been a good year. Don't expect it to last.
 
 ## Limits
 

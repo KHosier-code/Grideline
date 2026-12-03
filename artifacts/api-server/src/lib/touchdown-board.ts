@@ -99,14 +99,22 @@ export function topTenRecord(
   const topFive = { picks: 0, hits: 0, expectedHits: 0, priced: { picks: 0, hits: 0, units: 0 } };
   const byWeek: Array<{ week: number; picks: number; hits: number; expectedHits: number; pricedPicks: number; units: number; topFiveHits: number }> = [];
   for (const { week, board, results, price } of weeks) {
-    const top = board.slice(0, 10);
-    if (top.length < 10 || top.some((entry) => !results.has(entry.playerId))) continue;
+    const ranked = board.slice(0, 10);
+    if (ranked.length < 10) continue;
+    // Results exist only for players who played. A top-10 player without one
+    // is void (as books settle anytime-TD bets) once his team's game is graded,
+    // i.e. a teammate on the board has a result; otherwise the week isn't done.
+    const gradedTeams = new Set(board.filter((entry) => results.has(entry.playerId)).map((entry) => entry.team));
+    if (ranked.some((entry) => !results.has(entry.playerId) && !gradedTeams.has(entry.team))) continue;
+    const isGraded = (entry: BoardEntry) => results.has(entry.playerId);
+    const top = ranked.filter(isGraded);
     const hits = top.filter((entry) => results.get(entry.playerId)).length;
     const expected = top.reduce((sum, entry) => sum + entry.probability, 0);
     // 1 unit on each top-10 pick that had a captured DraftKings/FanDuel price.
     let pricedPicks = 0;
     let units = 0;
-    top.forEach((entry, index) => {
+    ranked.forEach((entry, index) => {
+      if (!isGraded(entry)) return;
       const odds = price?.(entry);
       if (typeof odds !== "number" || !Number.isFinite(odds) || odds === 0) return;
       const won = results.get(entry.playerId)!;
@@ -120,7 +128,7 @@ export function topTenRecord(
         if (won) topFive.priced.hits += 1;
       }
     });
-    const tier = top.slice(0, TOP_TIER);
+    const tier = ranked.slice(0, TOP_TIER).filter(isGraded);
     const tierHits = tier.filter((entry) => results.get(entry.playerId)).length;
     topFive.picks += tier.length;
     topFive.hits += tierHits;

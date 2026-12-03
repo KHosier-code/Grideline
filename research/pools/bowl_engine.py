@@ -78,11 +78,18 @@ def simulate_rivals(p, q, pool, sims, confidence, rng, outcomes=None, chunk=1000
     return outcomes, (np.concatenate(tops), np.concatenate(ties))
 
 
-def win_rate(picks, points, outcomes, rival):
-    """Chance a sheet finishes first, splitting a tie evenly with every rival who shares it."""
+def first_share(ours, rival):
+    """Share of first place for scores `ours` (sims, ...) against the best rival in each sim."""
     top, tied = rival
-    ours = ((picks == outcomes) * points).sum(axis=1)
-    return float(np.mean(np.where(ours > top, 1.0, np.where(ours == top, 1.0 / (tied + 1), 0.0))))
+    shape = (-1,) + (1,) * (np.ndim(ours) - 1)
+    top, tied = top.reshape(shape), tied.reshape(shape)
+    return np.where(ours > top, 1.0, np.where(ours == top, 1.0 / (tied + 1), 0.0))
+
+
+def win_rate(picks, points, outcomes, rival, per_sim=False):
+    """Chance a sheet finishes first, splitting a tie evenly with every rival who shares it."""
+    share = first_share(((picks == outcomes) * points).sum(axis=1), rival)
+    return share if per_sim else float(np.mean(share))
 
 
 def chalk(p, confidence):
@@ -93,10 +100,73 @@ def chalk(p, confidence):
     return picks, np.maximum(p, 1 - p).argsort(kind="stable").argsort() + 1.0
 
 
-def tune(p, q, pool, confidence, rng, sims=1500, rounds=6, pool_type="mixed"):
-    """Start from chalk; keep any pick flip or point swap that raises the chance of finishing first."""
-    outcomes, rival = simulate_rivals(p, q, pool, sims, confidence, rng, **POOL_TYPES[pool_type])
+def tune(p, q, pool, confidence, rng, sims=4000, rounds=6, pool_type="mixed", settings=None, search="moves",
+         max_moves=200, min_z=0.0, simulated=None):
+    """Start from chalk; keep any pick flip or point swap that raises the chance of finishing first.
+
+    search="moves" (default) scores every flip, every point swap and every
+    flip-plus-swap at once and takes the best, until none helps. A flip-plus-
+    swap moves an upset to a different point value in one step, which single
+    flips and swaps can't reach when each alone makes the sheet worse.
+    search="classic" is the original loop over single flips, then swaps.
+
+    `min_z` > 0 keeps a move only if its gain is at least that many standard
+    errors on the same simulations. In testing (README), 0 did best once
+    build_sheet's fresh-simulation check against chalk was in place: a
+    stricter rule stopped too early in big and one-point-a-game pools.
+    `simulated` = (outcomes, rival) tunes against pools simulated elsewhere,
+    e.g. a mix of crowd models.
+    """
+    settings = POOL_TYPES[pool_type] if settings is None else settings
+    if simulated is None:
+        simulated = simulate_rivals(p, q, pool, sims, confidence, rng, **settings)
+    outcomes, rival = simulated
     picks, points = chalk(p, confidence)
+    if search == "classic":
+        return _tune_classic(p, picks, points, outcomes, rival, confidence, rounds)
+    n = len(p)
+    best = win_rate(picks, points, outcomes, rival)
+    upper = np.triu(np.ones((n, n), dtype=bool), 1)
+    for _ in range(max_moves):
+        right = (picks == outcomes).astype(float)          # (sims, n)
+        ours = (right * points).sum(axis=1)[:, None]        # (sims, 1)
+        flip = first_share(ours + points * (1 - 2 * right), rival).mean(axis=0)
+        move, score = ("flip", int(flip.argmax())), float(flip.max())
+        if confidence:
+            # swap points of games i and j: + (pt_j - pt_i) * (right_i - right_j)
+            gap = points[None, :] - points[:, None]           # pt_j - pt_i at [i, j]
+            swap = first_share(ours[:, :, None] + gap * (right[:, :, None] - right[:, None, :]), rival).mean(axis=0)
+            swap = np.where(upper, swap, -1)
+            if swap.max() > score:
+                i, j = np.unravel_index(swap.argmax(), swap.shape)
+                move, score = ("swap", (int(i), int(j))), float(swap.max())
+            # flip i and swap its points with j: + pt_j * (1 - right_i) - pt_i * right_i + (pt_i - pt_j) * right_j
+            both = (ours[:, :, None] + points[None, None, :] * (1 - right[:, :, None]) - points[None, :, None] * right[:, :, None]
+                    - gap[None] * right[:, None, :])
+            both = first_share(both, rival).mean(axis=0)
+            np.fill_diagonal(both, -1)
+            if both.max() > score:
+                i, j = np.unravel_index(both.argmax(), both.shape)
+                move, score = ("both", (int(i), int(j))), float(both.max())
+        if score <= best + 1e-9:
+            break
+        kind, where = move
+        trial_picks, trial_points = picks.copy(), points.copy()
+        if kind in ("flip", "both"):
+            i = where if kind == "flip" else where[0]
+            trial_picks[i] = ~trial_picks[i]
+        if kind in ("swap", "both"):
+            i, j = where
+            trial_points[i], trial_points[j] = trial_points[j], trial_points[i]
+        gain = (win_rate(trial_picks, trial_points, outcomes, rival, per_sim=True)
+                - win_rate(picks, points, outcomes, rival, per_sim=True))
+        if gain.mean() < min_z * gain.std() / np.sqrt(len(gain)):
+            break
+        picks, points, best = trial_picks, trial_points, score
+    return picks, points
+
+
+def _tune_classic(p, picks, points, outcomes, rival, confidence, rounds):
     best = win_rate(picks, points, outcomes, rival)
     for _ in range(rounds):
         improved = False
@@ -117,14 +187,25 @@ def tune(p, q, pool, confidence, rng, sims=1500, rounds=6, pool_type="mixed"):
     return picks, points
 
 
-def build_sheet(p, q, pool, confidence, rng, pool_type="mixed", sims=1500, check_sims=4000):
-    """A tuned sheet plus fresh-simulation estimates of how often it, chalk and a random entry finish first."""
-    picks, points = tune(p, q, pool, confidence, rng, sims=sims, pool_type=pool_type)
-    outcomes, rival = simulate_rivals(p, q, pool, check_sims, confidence, rng, **POOL_TYPES[pool_type])
+def build_sheet(p, q, pool, confidence, rng, pool_type="mixed", sims=4000, check_sims=4000, validate_sims=4000,
+                min_z=0.0):
+    """A tuned sheet plus fresh-simulation estimates of how often it, chalk and a random entry finish first.
+
+    The tuned sheet is checked against chalk on fresh simulations first; if it
+    isn't better there, chalk is published instead (tuning can chase noise in
+    small, casual pools where chalk is already close to the best sheet).
+    """
+    picks, points = tune(p, q, pool, confidence, rng, sims=sims, pool_type=pool_type, min_z=min_z)
     c_picks, c_points = chalk(p, confidence)
+    if validate_sims:
+        outcomes, rival = simulate_rivals(p, q, pool, validate_sims, confidence, rng, **POOL_TYPES[pool_type])
+        if win_rate(picks, points, outcomes, rival) <= win_rate(c_picks, c_points, outcomes, rival):
+            picks, points = c_picks, c_points
+    outcomes, rival = simulate_rivals(p, q, pool, check_sims, confidence, rng, **POOL_TYPES[pool_type])
     return {
         "picks": picks, "points": points,
         "win": win_rate(picks, points, outcomes, rival),
         "chalk_win": win_rate(c_picks, c_points, outcomes, rival),
         "fair": 1 / (pool + 1),
+        "changes": int((picks != c_picks).sum() + (points != c_points).sum()),
     }

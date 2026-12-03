@@ -265,7 +265,7 @@ test("early pick needs a fresh line and a 4-point gap; nothing before week 7", (
   assert.equal(earlyLinePicks(early, q6, new Map(), new Date("2026-10-13T00:00:00Z")).length, 0);
 });
 
-test("stop rule: under 50% after the first 30 graded picks stops new ones", () => {
+test("stop rule: under break-even (52.4%) after the first 30 graded picks stops new ones", () => {
   const pick = (i: number, result: "win" | "loss"): EarlyPick => ({
     gameId: `p${i}`, homeTeam: "H", awayTeam: "A", kickoff: new Date(Date.UTC(2026, 9, 25 + i)).toISOString(),
     postedAt: new Date(Date.UTC(2026, 9, 20 + i)), side: "home", line: 3, sportsbook: "DraftKings", quotedAt: new Date(),
@@ -276,7 +276,28 @@ test("stop rule: under 50% after the first 30 graded picks stops new ones", () =
   assert.equal(earlyLineSummary(losing).stopped, true);
   const winning = Array.from({ length: 30 }, (_, i) => pick(i, i < 16 ? "win" : "loss"));
   assert.equal(earlyStopTime(winning), null);
+  // 15-15 is 50%: under break-even at -110, so it stops.
+  const even = Array.from({ length: 30 }, (_, i) => pick(i, i < 15 ? "win" : "loss"));
+  assert.ok(earlyStopTime(even));
   // A later slump doesn't trip it: the rule is judged once, at pick 30.
   const later = [...winning, ...Array.from({ length: 20 }, (_, i) => pick(30 + i, "loss"))];
   assert.equal(earlyLineSummary(later).stopped, false);
+});
+
+test("from Dec 7 an early pick is graded at the latest line at or before posting, not a closer later one", () => {
+  const sunday = "2026-12-13T17:00:00Z";
+  // Home +1.5 at 12:07, then -1 at 13:00 (closer in time to the 12:45 post, but seen after it).
+  const lines = (day: string) => new Map([["s", quotes([["DraftKings", `${day}T12:07:00Z`, 1.5], ["DraftKings", `${day}T13:00:00Z`, -1]])]]);
+  const [strict] = earlyLinePicks([{ generatedAt: new Date("2026-12-07T12:45:00Z"), games: [game("s", 4, sunday)] }],
+    lines("2026-12-07"), new Map(), new Date("2026-12-08T00:00:00Z"));
+  assert.equal(strict.line, 1.5);
+  assert.equal(strict.gap, 5.5);
+  // No quote before the post: the first one after it.
+  const [after] = earlyLinePicks([{ generatedAt: new Date("2026-12-07T12:45:00Z"), games: [game("s", 4, sunday)] }],
+    new Map([["s", quotes([["DraftKings", "2026-12-07T13:00:00Z", 1], ["DraftKings", "2026-12-07T15:00:00Z", -3]])]]), new Map(), new Date("2026-12-08T00:00:00Z"));
+  assert.equal(after.line, 1);
+  // Before Dec 7 the closest-in-time rule the earlier picks were posted under still applies: -1 is a 3-point gap, no pick.
+  const old = earlyLinePicks([{ generatedAt: new Date("2026-11-30T12:45:00Z"), games: [game("s", 4, "2026-12-06T17:00:00Z")] }],
+    lines("2026-11-30"), new Map(), new Date("2026-12-01T00:00:00Z"));
+  assert.equal(old.length, 0);
 });

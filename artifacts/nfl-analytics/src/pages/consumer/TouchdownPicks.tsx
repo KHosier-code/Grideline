@@ -234,7 +234,7 @@ export default function TouchdownPicks() {
 
     <NewsletterSignup source="touchdowns" />
 
-    {data?.generatedAt && <p className="gl-note">Updated {new Date(data.generatedAt).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. Players ruled out on the injury report are removed; questionable players are flagged. Check final inactives before kickoff.</p>}
+    {data?.generatedAt && <p className="gl-note">Updated {new Date(data.generatedAt).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. Players ruled out on the injury report are removed; questionable players are flagged. Check final inactives before kickoff. A pick who doesn&apos;t play is void on the record, the way books settle anytime-TD bets.</p>}
 
     <footer className="gl-card" style={{ padding: 18 }}>
       <div className="gl-footer-inner" style={{ padding: 0 }}>

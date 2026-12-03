@@ -10,7 +10,8 @@ Sources:
 
 Without real pick shares for a scoring format, that format's sheets are plain
 chalk: an estimate of the crowd from the odds made sheets worse in testing
-(crowd_model.py).
+(crowd_model.py). If Bowl Mania is missing or blocked, the bowls come from the
+scoreboard alone (chalk sheets); a source that fails is logged and skipped.
 
 usage:
   python bowls_daily.py --season 2026 [--out payload.json] [--upload]
@@ -41,6 +42,15 @@ FORMAT = {"straight": "1", "confidence": "2"}
 
 
 def fetch_json(url, tries=3):
+    """The JSON at `url`, or None when it's missing (404) or still failing after `tries` attempts."""
+    try:
+        return _fetch_json(url, tries)
+    except (urllib.error.URLError, TimeoutError, ValueError) as error:
+        print(f"warning: {url.split('?')[0]} failed: {error}")
+        return None
+
+
+def _fetch_json(url, tries):
     for attempt in range(tries):
         try:
             request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; probable-bowls/1.0)"})
@@ -124,6 +134,49 @@ def games_from_compact(rows, season):
     return games
 
 
+def games_from_scoreboard(board):
+    """Bowls from ESPN's scoreboard alone (teams, kickoff, winner; no pick shares), for when Bowl Mania is missing."""
+    games = []
+    for event in (board or {}).get("events", []):
+        comp = (event.get("competitions") or [{}])[0]
+        competitors = sorted(comp.get("competitors") or [], key=lambda c: c.get("homeAway") != "away")
+        if len(competitors) != 2:
+            continue
+        teams = []
+        for c in competitors:
+            team = c.get("team") or {}
+            rank = (c.get("curatedRank") or {}).get("current")
+            teams.append({
+                "id": team.get("id"), "outcome": None, "abbr": team.get("abbreviation"),
+                "name": team.get("location") or team.get("displayName") or team.get("name"),
+                "logo": team.get("logo"), "color": team.get("color"),
+                "rank": rank if isinstance(rank, (int, float)) and 0 < rank <= 25 else None,
+                "record": next((r.get("summary") for r in c.get("records") or [] if r.get("summary")), None),
+                "home": c.get("homeAway") == "home", "moneyline": None, "crowd": {}, "entries": {},
+            })
+        if any(not t["name"] or (t["abbr"] or "").upper() == "TBD" for t in teams):
+            continue
+        state = ((event.get("status") or {}).get("type") or {}).get("state", "")
+        winner = next((i for i, c in enumerate(competitors) if c.get("winner") is True), None)
+        note = next((n.get("headline") for n in comp.get("notes") or [] if n.get("headline")), None)
+        games.append({
+            "id": event.get("id"), "bowl": (note or event.get("name") or "Bowl").split(" - ")[0].strip(),
+            "kickoff": event.get("date"), "status": {"pre": "pre", "in": "in", "post": "complete"}.get(state, state),
+            "teams": teams, "winner": winner if state == "post" else None,
+        })
+    return games
+
+
+def crowd_shares(games, key):
+    """Team A's share of picks per game for one scoring format, or None for a game nobody has picked yet."""
+    shares = []
+    for game in games:
+        a, b = (t["crowd"].get(key) for t in game["teams"])
+        ok = isinstance(a, (int, float)) and isinstance(b, (int, float)) and a + b >= 0.5
+        shares.append(float(a) / (a + b) if ok else None)
+    return shares
+
+
 def scoreboard_lines(board):
     """Fresher lines for upcoming games from ESPN's scoreboard: {event id: {competitor id: moneyline or spread}}."""
     lines = {}
@@ -173,8 +226,8 @@ def build_payload(games, season, sims, check_sims, seed=7):
     crowd, sheets = {}, {}
     for scoring in SCORINGS:
         key = FORMAT[scoring]
-        shares = [g["teams"][0]["crowd"].get(key) for g in games]
-        have = all(isinstance(s, (int, float)) for s in shares) and len(games) > 0
+        shares = crowd_shares(games, key)
+        have = len(games) > 0 and all(s is not None for s in shares)
         entries = max((sum(t["entries"].get(key) or 0 for t in g["teams"]) for g in games), default=0)
         crowd[scoring] = {"available": have, "entries": int(entries) or None}
         q = np.clip(np.array(shares, dtype=float), 0.01, 0.99) if have else None
@@ -229,7 +282,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--season", type=int, required=True, help="the year the bowls start, e.g. 2026")
     parser.add_argument("--games-file", help="offline: compact rows from fetch_bowlmania.py instead of fetching")
-    parser.add_argument("--sims", type=int, default=1500)
+    parser.add_argument("--sims", type=int, default=4000)
     parser.add_argument("--check-sims", type=int, default=4000)
     parser.add_argument("--out")
     parser.add_argument("--upload", action="store_true")
@@ -242,6 +295,9 @@ def main():
         board = fetch_json(SCOREBOARD.format(season=args.season))
         games = games_from_bowlmania(challenge) if challenge else []
         print(f"Bowl Mania: {'found' if challenge else 'not found'}; {len(games)} bowls with both teams set")
+        if not games and board:
+            games = games_from_scoreboard(board)
+            print(f"Using ESPN's scoreboard instead: {len(games)} bowls (no pick data, so chalk sheets)")
         fresh = scoreboard_lines(board)
         print(f"Scoreboard: {len((board or {}).get('events', []))} events, {len(fresh)} with odds")
     games = attach_win_chances(games, fresh)

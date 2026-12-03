@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { capturedText, homeWinChance, normalCdf, outcomeCounts, simulateMargins, toCounts, winRange } from './sim.ts';
+import { capturedText, homeWinChance, MAX_MARGIN, marginChances, normalCdf, outcomeCounts, simulateMargins, toCounts, winRange } from './sim.ts';
 
 test('normal CDF matches known values', () => {
   assert.ok(Math.abs(normalCdf(0) - 0.5) < 1e-7);
@@ -27,7 +27,17 @@ test('simulated runs are replayable, tie-free and centered on the expectation', 
   const many = simulateMargins(4, 7, 20_000);
   assert.ok(!many.includes(0));
   const mean = many.reduce((sum, value) => sum + value, 0) / many.length;
-  assert.ok(Math.abs(mean - 4) < 0.4, `mean ${mean}`);
+  // Within each side margins bunch on 3, 7 and 10, so the average runs a bit past
+  // the line (4.4 at a 4-point line; favorites have beaten 2010-2025 lines by about that).
+  assert.ok(Math.abs(mean - 4) < 0.7, `mean ${mean}`);
+});
+
+test('margins bunch on key numbers', () => {
+  const chances = marginChances(2.5);
+  const at = (margin: number) => chances[margin + MAX_MARGIN];
+  assert.ok(at(3) > at(2) && at(3) > at(4) && at(7) > at(6) && at(7) > at(8));
+  assert.equal(at(0), 0);
+  assert.ok(Math.abs(chances.reduce((sum, value) => sum + value, 0) - 1) < 1e-9);
 });
 
 test('the normal range holds about 95% of runs', () => {
