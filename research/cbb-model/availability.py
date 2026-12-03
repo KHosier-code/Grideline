@@ -5,11 +5,11 @@ The team's "missing production" is the share of its season-to-date production
 (game score, positive part) from those players. Our margin moves by
 POINTS_PER_SHARE x (away missing - home missing); the total is unchanged.
 
-Backtest (README.md): fit only on earlier seasons the coefficient is 5.6-6.3;
+Backtest (README.md): fit only on earlier seasons the coefficient is 5.9-6.7;
 on the untouched 2025 and 2026 seasons it cut the average miss on the margin
-by about 0.013 points overall and by 0.18 in games where the two teams'
-missing production differs by 20%+. It did not change the record against the
-spread. Set POINTS_PER_SHARE = 0 to turn it off.
+by 0.016 points overall (95% CI 0.005-0.028) and by 0.20 in games where the
+two teams' missing production differs by 20%+. It did not change the record
+against the spread. Set POINTS_PER_SHARE = 0 to turn it off.
 """
 import numpy as np
 import pandas as pd

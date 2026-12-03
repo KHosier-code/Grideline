@@ -17,8 +17,10 @@ Steps, all from free ESPN data:
      who sat out their team's last game are assumed out (availability.py).
   4. Today's and tomorrow's games: our margin and total against the
      sportsbook line ESPN shows. A pick is a spread where we disagree with
-     the current line by 2+ points (the 2025-26 test: 52-54% against
-     opening lines, and lines moved our way about twice as often as against).
+     the current line by 2+ points. No rule has beaten closing lines in
+     testing (README.md); against 2025-26 openers 2-6 point gaps won 52%,
+     not significantly above break-even, though lines moved our way 2.5x as
+     often as against.
   5. Finals from the last few days, so the site can grade earlier picks.
 
 The site keeps every run. A pick counts at the first run that showed it

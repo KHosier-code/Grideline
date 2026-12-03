@@ -101,7 +101,7 @@ def chalk(p, confidence):
 
 
 def tune(p, q, pool, confidence, rng, sims=4000, rounds=6, pool_type="mixed", settings=None, search="moves",
-         max_moves=200, min_z=2.0, simulated=None):
+         max_moves=200, min_z=0.0, simulated=None):
     """Start from chalk; keep any pick flip or point swap that raises the chance of finishing first.
 
     search="moves" (default) scores every flip, every point swap and every
@@ -110,9 +110,10 @@ def tune(p, q, pool, confidence, rng, sims=4000, rounds=6, pool_type="mixed", se
     flips and swaps can't reach when each alone makes the sheet worse.
     search="classic" is the original loop over single flips, then swaps.
 
-    A move is kept only if its gain is at least `min_z` standard errors on
-    the same simulations, so the search doesn't chase noise: with ~2,000
-    candidate moves a round, the best-looking one often isn't really better.
+    `min_z` > 0 keeps a move only if its gain is at least that many standard
+    errors on the same simulations. In testing (README), 0 did best once
+    build_sheet's fresh-simulation check against chalk was in place: a
+    stricter rule stopped too early in big and one-point-a-game pools.
     `simulated` = (outcomes, rival) tunes against pools simulated elsewhere,
     e.g. a mix of crowd models.
     """
@@ -186,14 +187,15 @@ def _tune_classic(p, picks, points, outcomes, rival, confidence, rounds):
     return picks, points
 
 
-def build_sheet(p, q, pool, confidence, rng, pool_type="mixed", sims=4000, check_sims=4000, validate_sims=4000):
+def build_sheet(p, q, pool, confidence, rng, pool_type="mixed", sims=4000, check_sims=4000, validate_sims=4000,
+                min_z=0.0):
     """A tuned sheet plus fresh-simulation estimates of how often it, chalk and a random entry finish first.
 
     The tuned sheet is checked against chalk on fresh simulations first; if it
     isn't better there, chalk is published instead (tuning can chase noise in
     small, casual pools where chalk is already close to the best sheet).
     """
-    picks, points = tune(p, q, pool, confidence, rng, sims=sims, pool_type=pool_type)
+    picks, points = tune(p, q, pool, confidence, rng, sims=sims, pool_type=pool_type, min_z=min_z)
     c_picks, c_points = chalk(p, confidence)
     if validate_sims:
         outcomes, rival = simulate_rivals(p, q, pool, validate_sims, confidence, rng, **POOL_TYPES[pool_type])

@@ -257,14 +257,17 @@ rivals each week.
 | slope 1.0 | mix | 10 | 10% | 24.6% | 23.6% (−1.1) | 18.0% (−6.6) | 26.1 / 26.1 / 16.4% |
 | slope 1.0 | mix | 25 | 4% | 9.7% | 9.9% (+0.2) | 8.0% (−1.7) | 13.7 / 13.8 / 8.2% |
 | slope 1.0 | mix | 100 | 1% | 1.46% | 2.19% (+0.73) | 2.53% (+1.07) | 3.1 / 3.5 / 1.9% |
+| slope 2.5 | mix | 10 | 10% | 10.3% | 11.5% (+1.3) | 16.9% (+6.7) | 11.0 / 12.6 / 14.5% |
+| slope 2.5 | mix | 25 | 4% | 2.1% | 3.4% (+1.4) | 10.2% (+8.1) | 4.4 / 6.6 / 10.2% |
+| slope 2.5 | mix | 100 | 1% | 0.12% | 0.52% (+0.41) | 4.52% (+4.40) | 0.9 / 1.6 / 4.1% |
 
 What this says:
 - **In a pool of 10, play chalk.** The site's sheet was best or within a
   point in every crowd. The flips cost 0.1–1.3 points unless the crowd is
   very chalky.
 - **In pools of 25 or more, the site's three flips help in every crowd
-  tried, a little.** That's +0.2 to +1.4 points in 25-person pools and +0.55
-  to +0.73 in 100-person pools, about double the chalk rate in the biggest
+  tried, a little.** That's +0.2 to +1.4 points in 25-person pools and +0.4
+  to +0.7 in 100-person pools, about double the chalk rate in the biggest
   pools. On the real results, flip-3 matched or beat chalk at every size and
   in every crowd (−0.0 to +3.1 points), including pools of 10, though
   136 weeks are noisy. It stays on the site, now with these
@@ -280,3 +283,64 @@ What this says:
 - This is the same lesson as the bowl crowd estimate. Without real NFL pick
   shares (ESPN or Yahoo pick'em percentages), the site doesn't publish a
   tuned sheet. With them, the tuner is ready (`bowl_engine.tune`).
+
+## Bowl engine review (Dec 3, 2026)
+
+**What was wrong.** The tuner accepted any flip or swap that looked better
+on the same 1,500 simulations it was searching. With hundreds of candidate
+moves a round, some looked better only by luck. On fresh simulations, the
+published sheet lost to plain chalk in small pools:
+- 10-person confidence pools: −0.79 (casual), −0.75 (mixed) and −1.01
+  (sharp) points
+- one-point pools: −0.3 (casual, 10 and 25 people)
+
+The page would then have shown "this sheet 44%" next to "every favorite
+45%".
+
+**What changed (`bowl_engine.py`):**
+- **Wider search.** Every pick flip, every point swap and every
+  flip-plus-swap (an upset moved to a different point value in one step)
+  is scored at once, vectorized, and the best is taken. Single flips and
+  swaps can't reach a flip-plus-swap when each alone makes the sheet worse.
+- **More simulations.** 4,000 to tune, up from 1,500.
+- **Checked against chalk.** `build_sheet` checks the tuned sheet against
+  chalk on 4,000 fresh simulations and publishes chalk if the tuned sheet
+  isn't better. The published estimate comes from another fresh set.
+- An optional `min_z` rule (keep a move only if it gains that many standard
+  errors) was tested and left at 0. With the chalk check in place, a
+  stricter rule stopped too early in big and one-point pools.
+
+Results on 6 synthetic 40-bowl slates (4 for the new column), each scored
+on 8,000–10,000 fresh simulated pools. Crowds are drawn to miss the line
+like Bowl Mania's (about 23% of bowls with the crowd on the underdog). Each
+cell is the gain over chalk, in points:
+
+| Scoring | Pool type | Pool | Chalk | Old tuner | New |
+|---|---|---|---|---|---|
+| confidence | casual | 10 | 46.9% | −0.79 ± 0.18 | +0.00 |
+| confidence | sharp | 10 | 31.0% | −1.01 ± 0.27 | +0.40 ± 0.21 |
+| confidence | mixed | 100 | 11.9% | +1.73 ± 0.24 | +2.74 ± 0.30 |
+| straight | mixed | 25 | 13.9% | +1.99 ± 0.36 | +2.53 ± 0.39 |
+| straight | mixed | 100 | 2.1% | +3.80 ± 0.23 | +4.09 ± 0.27 |
+| straight | casual | 250 | 4.7% | +0.44 ± 0.19 | +0.75 ± 0.24 |
+
+In big pools, where tuning matters, the new search also finds more: in a
+confidence casual 250-person pool, moves +1.64 against classic +1.46 at
+the same 1,500 simulations, and +2.25 with 4,000.
+
+**Daily job (`bowls_daily.py`), readiness for this season:**
+- A fetch that fails (403, 5xx, timeout) is now logged and skipped.
+  Before, one bad Bowl Mania response ended the run with nothing
+  published.
+- If Bowl Mania is missing, the bowls come from ESPN's scoreboard
+  (`games_from_scoreboard`) with chalk sheets. Before, nothing was
+  published.
+- A bowl with no picks yet (0% and 0%) counts as missing pick data. Before,
+  it was read as "1% pick team A", and the tuner faded that team.
+- Offline tests: `test_bowls_daily.py`.
+- Time: all 30 sheets for 41 bowls took 67 s (search with `min_z` 2), well
+  inside the 30-minute job limit.
+- Not checkable from here (ESPN is blocked): whether the 2026 Bowl Mania
+  slug and the scoreboard's `dates=2026&seasontype=3` query return this
+  season's bowls. Run the workflow by hand with upload off once matchups
+  are set on Sunday, Dec 6.
