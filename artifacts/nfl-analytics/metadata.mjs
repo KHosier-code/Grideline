@@ -1,4 +1,5 @@
 import { isBowlsPublic, isCbbPicksPublic, isCbbPublic } from '../../lib/launch/sports-launch.mjs';
+import { prerenderBody } from './prerender.mjs';
 
 // Public document metadata, shared by Vite development and the production web server.
 const configuredOrigin = process.env.PUBLIC_SITE_URL || 'https://probablesports.com';
@@ -58,7 +59,40 @@ export function publicPages(now = Date.now()) {
 /** Paths for the sitemap, in the same launch state. */
 export const sitemapPages = (now = Date.now()) => Object.keys(publicPages(now));
 
-function tags({ title, description, path, index }) {
+/** Breadcrumb trail for structured data: Home, then the section, then the page. */
+const sections = {
+  '/cbb/ratings': ['College Basketball', '/cbb/ratings'], '/cbb/how-it-works': ['College Basketball', '/cbb/ratings'],
+  '/cbb': ['College Basketball', '/cbb'], '/cbb/record': ['College Basketball', '/cbb'], '/pools/bowls': ['Pools', '/pools/bowls'],
+};
+function breadcrumb(path, name) {
+  const trail = [['Probable', '/']];
+  if (path !== '/') {
+    const [section, href] = sections[path] ?? (path.startsWith('/td/') ? ['Touchdown picks', '/touchdowns'] : path.startsWith('/games/') ? ['Games', '/games'] : ['NFL', '/nfl']);
+    if (href !== path) trail.push([section, href]);
+    trail.push([name, path]);
+  }
+  return { '@type': 'BreadcrumbList', itemListElement: trail.map(([itemName, href], index) => ({ '@type': 'ListItem', position: index + 1, name: itemName, item: url(href) })) };
+}
+
+const datasets = {
+  '/power-ratings': 'NFL power ratings',
+  '/cbb/ratings': 'College basketball power ratings',
+  '/receipts': 'Probable NFL pick receipts',
+};
+
+/** schema.org JSON-LD for an indexed page: who publishes it, where it sits, and what it is. */
+export function structuredData({ title, description, path, extra = [] }) {
+  const organization = { '@type': 'Organization', '@id': `${origin}/#organization`, name: 'Probable', url: url('/'), logo: url('/logo-icon.png') };
+  const website = { '@type': 'WebSite', '@id': `${origin}/#website`, name: 'Probable', url: url('/'), publisher: { '@id': organization['@id'] }, inLanguage: 'en-US' };
+  const name = title.replace(/ \| Probable$/, '').replace(/^Probable \| /, '');
+  const page = { '@type': 'WebPage', '@id': `${url(path)}#webpage`, url: url(path), name, description, isPartOf: { '@id': website['@id'] }, breadcrumb: breadcrumb(path, name), inLanguage: 'en-US' };
+  const graph = [organization, website, page, ...extra];
+  if (datasets[path]) graph.push({ '@type': 'Dataset', name: datasets[path], description, url: url(path), creator: { '@id': organization['@id'] }, isAccessibleForFree: true });
+  // "<" is escaped so no value can close the script element.
+  return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`;
+}
+
+function tags({ title, description, path, index, extra }) {
   const canonical = url(path);
   // TD Picks and Home preview with this week's picks card. The version changes
   // every Tuesday so X and iMessage don't keep showing last week's card.
@@ -66,6 +100,7 @@ function tags({ title, description, path, index }) {
   const image = path === '/touchdowns' || path === '/' || path === '/nfl'
     ? `${origin}/api/share/td-card.png?v=${nflWeek}`
     : url('/probable-share.png');
+  const brandImage = image.endsWith('/probable-share.png');
   return [
     `<title>${escape(title)}</title>`,
     `<meta name="description" content="${escape(description)}" />`,
@@ -74,12 +109,18 @@ function tags({ title, description, path, index }) {
     `<meta property="og:title" content="${escape(title)}" />`,
     `<meta property="og:description" content="${escape(description)}" />`,
     `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="Probable" />`,
+    `<meta property="og:locale" content="en_US" />`,
     index ? `<meta property="og:url" content="${escape(canonical)}" />` : '',
     `<meta property="og:image" content="${escape(image)}" />`,
+    brandImage ? '<meta property="og:image:width" content="1200" />' : '',
+    brandImage ? '<meta property="og:image:height" content="630" />' : '',
+    `<meta property="og:image:alt" content="${escape(brandImage ? 'Probable: NFL and college basketball picks priced against the books' : 'This week\'s top anytime touchdown picks from Probable')}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${escape(title)}" />`,
     `<meta name="twitter:description" content="${escape(description)}" />`,
     `<meta name="twitter:image" content="${escape(image)}" />`,
+    index ? structuredData({ title, description, path, extra }) : '',
   ].filter(Boolean).join('\n    ');
 }
 
@@ -95,6 +136,53 @@ async function fetchApi(endpoint, apiOrigin) {
 
 const pct = value => `${Math.round(value * 100)}%`;
 const price = value => value > 0 ? `+${value}` : String(value);
+
+// Live lists for the server-rendered first paint. Only the local API is asked
+// (never the public origin), with a short timeout, and answers are kept for a
+// minute so crawlers and busy weeks don't add API load. A failed read leaves
+// the list out rather than showing anything stale or made up.
+const pageDataCache = new Map();
+const PAGE_DATA_TTL_MS = 60_000;
+const PAGE_DATA_FAILURE_TTL_MS = 15_000;
+async function pageData(endpoint, apiOrigin) {
+  const key = `${apiOrigin}${endpoint}`;
+  const cached = pageDataCache.get(key);
+  if (cached && cached.expires > Date.now()) return cached.value;
+  const value = await fetch(new URL(endpoint, apiOrigin), { signal: AbortSignal.timeout(1500) })
+    .then(response => response.ok ? response.json() : null).catch(() => null);
+  pageDataCache.set(key, { value, expires: Date.now() + (value ? PAGE_DATA_TTL_MS : PAGE_DATA_FAILURE_TTL_MS) });
+  if (pageDataCache.size > 50) pageDataCache.delete(pageDataCache.keys().next().value);
+  return value;
+}
+const pageEndpoints = {
+  '/': { touchdowns: '/api/consumer/touchdowns', cbb: '/api/consumer/cbb' },
+  '/nfl': { touchdowns: '/api/consumer/touchdowns' },
+  '/touchdowns': { touchdowns: '/api/consumer/touchdowns' },
+  '/power-ratings': { ratings: '/api/consumer/power-ratings' },
+  '/games': { dashboard: '/api/consumer/dashboard' },
+  '/cbb/ratings': { cbb: '/api/consumer/cbb' },
+};
+async function dataForPage(path, apiOrigin, now) {
+  const wanted = Object.entries(pageEndpoints[path] ?? {}).filter(([name]) => name !== 'cbb' || isCbbPublic(now));
+  return Object.fromEntries(await Promise.all(wanted.map(async ([name, endpoint]) => [name, await pageData(endpoint, apiOrigin)])));
+}
+
+// App routes that exist but stay out of search (accounts, admin, gated pages).
+const appRoutes = new Set(['/share', '/my-picks', '/saved-games', '/props', '/parlays', '/weekly-picks',
+  '/cbb', '/cbb/record', '/cbb/ratings', '/cbb/how-it-works', '/pools/bowls', '/sign-in', '/sign-up', '/admin']);
+const isAppRoute = path => appRoutes.has(path) || /^\/(admin|sign-in|sign-up)(\/|$)/.test(path);
+
+/** This week's game pages (/games/:id) for the sitemap, from the live schedule; empty if the API is unreachable. */
+export async function gameSitemapPaths({ apiOrigin = defaultApiOrigin } = {}) {
+  try {
+    const response = await fetchApi('/api/consumer/dashboard', apiOrigin);
+    if (!response.ok) return [];
+    const body = await response.json();
+    return [...new Set((body.games ?? []).map(game => game.gameId).filter(id => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(id)))].map(id => `/games/${id}`);
+  } catch {
+    return [];
+  }
+}
 
 /** This week's player pages (/td/:slug) for the sitemap; empty if the API is unreachable. */
 export async function playerSitemapPaths({ apiOrigin = defaultApiOrigin } = {}) {
@@ -117,7 +205,8 @@ export async function documentForPath(pathname, { apiOrigin = defaultApiOrigin, 
   const indexed = publicPages(now);
   if (indexed[normalized]) {
     const [title, description] = indexed[normalized];
-    return { status: 200, tags: tags({ title, description, path: normalized, index: true }) };
+    const data = await dataForPage(normalized, apiOrigin, now);
+    return { status: 200, tags: tags({ title, description, path: normalized, index: true }), body: prerenderBody({ path: normalized, title, description, now, data }) };
   }
   if (normalized === '/share') {
     return { status: 200, tags: tags({ title: 'Share This Week | Probable', description: 'This week\'s TD picks card, post and email.', path: '/touchdowns', index: false }) };
@@ -140,7 +229,7 @@ export async function documentForPath(pathname, { apiOrigin = defaultApiOrigin, 
       const description = pick
         ? `${data.name} (${data.position}, ${data.team}) has a ${pct(pick.probability)} chance to score an anytime touchdown ${pick.isHome ? 'vs' : 'at'} ${pick.opponent} in week ${data.week}, by our model. Fair odds ${price(pick.fairOdds)}${pick.bookOdds ? `; best book price ${price(pick.bookOdds.price)}` : ''}.`
         : `Every week ${data.name} has been on Probable's anytime touchdown board this season, with our chance and the result.`;
-      return { status: 200, tags: tags({ title, description, path: normalized, index: true }) };
+      return { status: 200, tags: tags({ title, description, path: normalized, index: true }), body: prerenderBody({ path: normalized, kind: 'player', title, description, now, player: data }) };
     } catch {
       return { status: 503, tags: tags({ title: 'Player unavailable | Probable', description: 'Touchdown picks are being refreshed.', path: '/touchdowns', index: false }) };
     }
@@ -167,15 +256,28 @@ export async function documentForPath(pathname, { apiOrigin = defaultApiOrigin, 
       if (game?.gameId !== gameId || typeof away !== 'string' || typeof home !== 'string') throw new Error('Incomplete game identity');
       const title = `${away} at ${home} | Probable`;
       const description = `View the ${away} at ${home} matchup, schedule and available saved model evidence. Predictions and market comparisons appear only when eligible data exists.`;
-      return { status: 200, tags: tags({ title, description, path: normalized, index: true }) };
+      const startDate = typeof game.kickoffTime === 'string' && Number.isFinite(Date.parse(game.kickoffTime)) ? game.kickoffTime : null;
+      const event = startDate ? [{
+        '@type': 'SportsEvent', name: `${away} at ${home}`, sport: 'American football', startDate, url: url(normalized),
+        homeTeam: { '@type': 'SportsTeam', name: home }, awayTeam: { '@type': 'SportsTeam', name: away },
+        ...(typeof game.venue === 'string' && game.venue ? { location: { '@type': 'Place', name: game.venue } } : {}),
+        eventStatus: game.gameState === 'postponed' ? 'https://schema.org/EventPostponed' : game.gameState === 'cancelled' ? 'https://schema.org/EventCancelled' : 'https://schema.org/EventScheduled',
+      }] : [];
+      return { status: 200, tags: tags({ title, description, path: normalized, index: true, extra: event }), body: prerenderBody({ path: normalized, kind: 'game', title, description, now, game }) };
     } catch {
       // A provider outage must not advertise an unverified game as a real result.
       return { status: 503, tags: tags({ title: 'Game detail unavailable | Probable', description: 'Game identity could not be verified right now.', path: '/', index: false }) };
     }
   }
-  return { status: 200, tags: tags({ title: 'Probable | Private or unavailable page', description: 'This page is not included in public search results.', path: '/', index: false }) };
+  if (isAppRoute(normalized)) {
+    return { status: 200, tags: tags({ title: 'Probable | Private or unavailable page', description: 'This page is not included in public search results.', path: '/', index: false }) };
+  }
+  // Anything else is a real 404 (not a soft one); the app still renders its not-found page.
+  const notFound = { title: 'Page not found | Probable', description: 'This page doesn’t exist. Try this week’s picks, the game lines or the record.' };
+  return { status: 404, tags: tags({ ...notFound, path: '/', index: false }), body: prerenderBody({ path: normalized, ...notFound, now }) };
 }
 
 export function injectMetadata(html, metadata) {
-  return html.replace('<!-- GRIDLINE_META -->', metadata.tags);
+  const withTags = html.replace('<!-- GRIDLINE_META -->', metadata.tags);
+  return metadata.body ? withTags.replace('<div id="root"></div>', `<div id="root">${metadata.body}</div>`) : withTags;
 }

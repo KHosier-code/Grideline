@@ -52,10 +52,19 @@ const setMeta = (selector: string, attribute: string, value: string) => {
   element.setAttribute('content', value);
 };
 
+// App routes that exist but stay out of search; any other unknown address is a 404 (as in metadata.mjs).
+const appRoutes = new Set(['/share', '/my-picks', '/saved-games', '/props', '/parlays', '/weekly-picks',
+  '/cbb', '/cbb/record', '/cbb/ratings', '/cbb/how-it-works', '/pools/bowls', '/sign-in', '/sign-up', '/admin']);
+const isAppRoute = (path: string) => appRoutes.has(path) || /^\/(admin|sign-in|sign-up)(\/|$)/.test(path) || /^\/(games|td)\/[^/]+$/.test(path);
+
 export function setPublicMetadata(path: string, title: string, description: string, index = true) {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   const canonical = `${window.location.origin}${base}${path}`;
-  const image = `${window.location.origin}${base}/probable-share.png`;
+  // Home, This week and TD Picks preview this week's picks card, as the server sends them.
+  const nflWeek = Math.floor((Date.now() - Date.UTC(2020, 0, 7, 12)) / (7 * 86_400_000));
+  const image = path === '/' || path === '/nfl' || path === '/touchdowns'
+    ? `${window.location.origin}/api/share/td-card.png?v=${nflWeek}`
+    : `${window.location.origin}${base}/probable-share.png`;
   document.title = title;
   setMeta('meta[name="description"]', 'name', description);
   setMeta('meta[name="robots"]', 'name', index ? 'index, follow' : 'noindex, nofollow');
@@ -73,15 +82,21 @@ export function setPublicMetadata(path: string, title: string, description: stri
   else document.head.querySelector('meta[property="og:url"]')?.remove();
 }
 
+let firstPath: string | null = null;
+
 export function useRouteMetadata() {
   const [location] = useLocation();
   useEffect(() => {
     const path = location.split('?')[0].replace(/\/$/, '') || '/';
+    // The server's structured data describes the page it served; drop it once the visitor moves on.
+    firstPath ??= path;
+    if (path !== firstPath) document.head.querySelectorAll('script[type="application/ld+json"]').forEach(node => node.remove());
     const page = publicPages()[path];
     // Player pages set their own title and description once their data loads.
     if (path.startsWith('/td/')) return;
     if (page) setPublicMetadata(path, page[0], page[1]);
     else if (path === '/share') setPublicMetadata(path, 'Share This Week | Probable', 'This week\'s TD picks card, post and email.', false);
-    else setPublicMetadata(path, 'Probable | Private or unavailable page', 'This page is not included in public search results.', false);
+    else if (isAppRoute(path)) setPublicMetadata(path, 'Probable | Private or unavailable page', 'This page is not included in public search results.', false);
+    else setPublicMetadata(path, 'Page not found | Probable', 'This page doesn’t exist. Try this week’s picks, the game lines or the record.', false);
   }, [location]);
 }

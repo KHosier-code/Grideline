@@ -86,7 +86,7 @@ function CbbRatingsCard() {
     <h3 id="home-cbb" className="gl-label">Top 8 right now</h3>
     {query.isLoading ? <ConsumerLoading label="Loading college ratings…" />
       : query.isError || !top.length ? <p className="gl-sport-empty">College ratings couldn&apos;t load. Refresh in a minute.</p>
-      : <ul className="gl-sport-chips">{top.map(team => <li key={team.id}><Link href="/cbb/ratings" className="gl-sport-chip gl-sport-chip-team">
+      : <ul className="gl-sport-chips gl-sport-chips-teams">{top.map(team => <li key={team.id}><Link href="/cbb/ratings" className="gl-sport-chip gl-sport-chip-team">
         <CbbLogo team={team} size={22} />
         <span><b>{team.rank}. {team.short}</b><small>{team.net >= 0 ? '+' : '−'}{Math.abs(team.net).toFixed(1)} per 100 · {team.wins}-{team.losses}</small></span>
       </Link></li>)}</ul>}
@@ -133,6 +133,15 @@ function CbbCard({ now }: { now: number }) {
   </section>;
 }
 
+/** Why a first-time visitor can trust the numbers: each point links to the page that shows it. Keep in sync with prerender.mjs. */
+function TrustRow() {
+  return <section className="gl-trust" aria-label="How we keep score">
+    <div><b>Timestamped before kickoff</b><p>Every pick is saved before the game starts and never edited afterward.</p><Link href="/receipts" className="gl-link">See the receipts ›</Link></div>
+    <div><b>Graded in public</b><p>Wins and losses alike, every week, on the record page.</p><Link href="/performance" className="gl-link">NFL record ›</Link></div>
+    <div><b>Honest about the limits</b><p>We show where a model hasn&apos;t beaten the betting line, not just where it has.</p><Link href="/methodology" className="gl-link">How it works ›</Link></div>
+  </section>;
+}
+
 /**
  * The front door: today's top picks from each sport, each leading into that
  * sport's section. College basketball shows only once it's open to this visitor.
@@ -152,12 +161,17 @@ export default function Home() {
           : cbb.visible
             ? 'Anytime touchdown chances and a projected score for every NFL game, plus power ratings for every college basketball team. Every NFL pick is timestamped before kickoff.'
             : 'Anytime touchdown chances and a projected score for every NFL game, from play-by-play data. Every pick is timestamped before kickoff.'}</p>
+        <div className="gl-hero-actions">
+          <Link href="/touchdowns" className="button button-primary">This week&apos;s TD picks</Link>
+          <Link href="/performance" className="button button-subtle">See our record</Link>
+        </div>
       </div>
     </header>
     <div className={`gl-sport-cards${cbb.visible ? '' : ' single'}`}>
       <NflCard now={now} />
       {cbb.visible && (cbb.picks ? <CbbCard now={now} /> : <CbbRatingsCard />)}
     </div>
+    <TrustRow />
     <NewsletterSignup source="home" />
   </div>;
 }

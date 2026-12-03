@@ -1,0 +1,14 @@
+{
+  "name": "Probable",
+  "short_name": "Probable",
+  "description": "NFL touchdown picks, game projections and college basketball power ratings, priced against the books.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1A2C",
+  "theme_color": "#0B1A2C",
+  "icons": [
+    { "src": "/logo-icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/logo-icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
