@@ -101,7 +101,7 @@ def chalk(p, confidence):
 
 
 def tune(p, q, pool, confidence, rng, sims=4000, rounds=6, pool_type="mixed", settings=None, search="moves",
-         max_moves=200, min_z=2.0):
+         max_moves=200, min_z=2.0, simulated=None):
     """Start from chalk; keep any pick flip or point swap that raises the chance of finishing first.
 
     search="moves" (default) scores every flip, every point swap and every
@@ -113,9 +113,13 @@ def tune(p, q, pool, confidence, rng, sims=4000, rounds=6, pool_type="mixed", se
     A move is kept only if its gain is at least `min_z` standard errors on
     the same simulations, so the search doesn't chase noise: with ~2,000
     candidate moves a round, the best-looking one often isn't really better.
+    `simulated` = (outcomes, rival) tunes against pools simulated elsewhere,
+    e.g. a mix of crowd models.
     """
     settings = POOL_TYPES[pool_type] if settings is None else settings
-    outcomes, rival = simulate_rivals(p, q, pool, sims, confidence, rng, **settings)
+    if simulated is None:
+        simulated = simulate_rivals(p, q, pool, sims, confidence, rng, **settings)
+    outcomes, rival = simulated
     picks, points = chalk(p, confidence)
     if search == "classic":
         return _tune_classic(p, picks, points, outcomes, rival, confidence, rounds)

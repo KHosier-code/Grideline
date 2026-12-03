@@ -59,6 +59,21 @@ def contrarian_flips(p, k, max_chance=0.65):
     return picks, points
 
 
+MIX = (1.0, 1.6, 2.5)
+
+
+def tune_sheet(p, pool, rng, args, settings):
+    """bowl_engine.tune against the assumed crowd, or against equal parts of several crowds ('mix')."""
+    if args.assume_slope != "mix":
+        assumed = crowd(p, float(args.assume_slope or args.slope))
+        return engine.tune(p, assumed, pool - 1, True, rng, sims=args.tune_sims, settings=settings, search=args.search)
+    parts = [engine.simulate_rivals(p, crowd(p, slope), pool - 1, args.tune_sims // len(MIX), True, rng, **settings)
+             for slope in MIX]
+    outcomes = np.concatenate([o for o, _ in parts])
+    rival = (np.concatenate([r[0] for _, r in parts]), np.concatenate([r[1] for _, r in parts]))
+    return engine.tune(p, None, pool - 1, True, rng, settings=settings, search=args.search, simulated=(outcomes, rival))
+
+
 def weeks_with_results(seasons, years):
     for year in years:
         for week, games in sorted(seasons[year]["weeks"].items()):
@@ -80,7 +95,8 @@ def main():
     parser.add_argument("--style", type=float, default=1.0)
     parser.add_argument("--noise", type=float, default=1.0)
     parser.add_argument("--sharp", type=float, default=0.0)
-    parser.add_argument("--assume-slope", type=float, help="crowd slope the tuner assumes (default: --slope)")
+    parser.add_argument("--assume-slope", help="crowd slope the tuner assumes (default: --slope); 'mix' = 1.0, 1.6 "
+                        "and 2.5 in equal parts")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--search", default="moves", choices=["moves", "classic"])
     args = parser.parse_args()
@@ -100,12 +116,10 @@ def main():
         for year, week, games in weeks:
             p = games.p_home.values
             truth = crowd(p, args.slope, args.crowd_noise, rng)
-            assumed = crowd(p, args.assume_slope or args.slope)
             sheets = {"chalk": engine.chalk(p, True)}
             for k in (1, 2, 3):
                 sheets[f"flip-{k}"] = contrarian_flips(p, k)
-            sheets["tuned"] = engine.tune(p, assumed, pool - 1, True, rng, sims=args.tune_sims, settings=settings,
-                                          search=args.search)
+            sheets["tuned"] = tune_sheet(p, pool, rng, args, settings)
             flips.append(int((sheets["tuned"][0] != sheets["chalk"][0]).sum()))
             outcomes, rival = engine.simulate_rivals(p, truth, pool - 1, args.eval, True, rng, **settings)
             # A tied game scores for nobody, so it's left out of the real results.

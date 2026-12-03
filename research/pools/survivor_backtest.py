@@ -126,6 +126,9 @@ def pick_pool(table, week, used, rivals=0, shares=None, opponent_of=None, crowd=
     if values is None:
         values, _ = future_values(table, week, used, horizon, discount)
     best = sorted(values, key=lambda t: (-values[t], t))[:candidates]
+    # Never move toward an underdog while a favorite is left (pool-strategy.ts does the same).
+    favorites = [t for t in best if table[week][t] >= 0.5]
+    best = favorites or best
     if rivals == 0 or shares is None or crowd == 0:
         return best[0]
     left = left or (lambda t: share_left(table[week], opponent_of, shares, rivals, t))

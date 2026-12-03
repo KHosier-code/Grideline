@@ -158,3 +158,92 @@ using actual game-day conditions as a stand-in for the forecast:
 
 The projection gets closer to the final score, but it still doesn't beat the
 closing total, so over/under picks stay off.
+
+# Second algorithm search (December 3, 2026)
+
+Scripts are `research/algo-sweep/game2_*.py` and results `research/algo-sweep/out/game2_*.json`.
+Each test season is predicted by a fit on 2020 through the season before. Everything
+was chosen on 2021-2024; 2025 and 2026 (through week 12) were looked at only at the end.
+Break-even at -110 is 52.4%. **Nothing beat the live model, so the pipeline and
+`gridline-qb-rating-v1` are unchanged.**
+
+Live model, reproduced (`build_games.py` + `evaluate_games.py`):
+
+| | 2021-2024 | 2025-2026 |
+|---|---:|---:|
+| Margin miss: model / closing line / opening line | 10.10 / 9.79 / 9.90 | 9.84 / 9.53 / 9.63 |
+| ATS at the close | 562-545 (50.8%) | 223-233 (48.9%) |
+| ATS at the opener | 580-535 (52.0%) | 225-227 (49.8%) |
+| Winners: model | 65.5% | 62.6% |
+| Win chance log loss / Brier: model / normal(close, 12) | 0.634 / 0.221 vs 0.611 / 0.212 | 0.621 / 0.217 vs 0.608 / 0.211 |
+
+## The opener-gap edge comes from knowing the starting QB
+
+For a played game, `build_games.py` uses the QB who actually took the snaps. On
+Monday, when an opening line is bet, that isn't known. Rebuilding the features with
+the team's previous starter instead (`*_prev` columns in `game2_build_features.py`):
+
+| Gap of 4+ vs the opener, live model | 2021-2024 | 2025-2026 |
+|---|---:|---:|
+| Actual starter (what earlier backtests used) | 133-110 (54.7%) | 49-39 (55.7%) |
+| Usual starter known, surprise starters not | 127-120 (51.4%) | 41-44 (48.2%) |
+| Previous week's starter (what Monday knows) | 120-115 (51.1%) | 37-42 (46.8%) |
+
+With the actual starter, games where a team's starter changed went 67-41 and the
+rest 115-108. With Monday's information the changed games go 47-55. The opening
+line doesn't know about a QB injury later in the week; the backtest did. The same
+look-ahead explains much of the "line moves toward Gridline" result above (the
+correlation of our gap with the open-to-close move drops from 0.36 to 0.26 in
+2021-2024 and from 0.30 to 0.15 in 2025-2026).
+
+## What was tried (all with Monday information at the opener)
+
+- Kalman-filter team ratings: offense and defense for every team, opponent
+  adjusted, updated game by game, with weekly drift and a pull to the mean plus
+  extra uncertainty each new season. Tuned on 2020-2024 filter error, not on margins.
+  Same margin miss as the live features (paired difference +0.03, 95% range
+  -0.06 to +0.12 in 2021-2024; 0.00 in 2025-2026).
+- Garbage-time-filtered EPA, early-down EPA, decayed points, pass and rush terms,
+  last game's QB dropback share (starter left early): none better.
+- Blending the rating with the opener: the best weight on the rating is 0.04-0.16,
+  and the blend misses by the same as the opener alone. With honest QB information
+  the rating adds nothing the opening line doesn't have.
+- A line-movement model (predict close minus open), a cover-vs-open model, a
+  "market rating" filtered on past closing lines, fading or following last week's
+  cover surprise, and key-number-aware cover probabilities.
+
+271 betting rules in all. The best on 2021-2024 went 63-46 (57.8%); the best of
+271 coin-flip rules typically reaches 56.5% and 5% of the time 62.1%. The ten best
+on 2021-2024 went 270-290 (48.2%) on 2025-2026. At the close, the ten best went
+281-280.
+
+## Live 2026 record (receipts, weeks 4-13)
+
+Graded with the nflverse consensus line in each payload (the site grades at
+DraftKings/FanDuel quotes, which the receipts don't carry):
+
+- Early-line picks (first run on or after Monday 12:00 UTC, 4+ points off): 10-9-1
+  through week 12 at the posted line, 11-9 at the close; the line moved our way in
+  8, away in 6, unchanged in 6 (average +0.7 points). Week 13 has 7 picks pending.
+- Every-game leans (last run before kickoff): 63-62-4. Week 5 locks: 1-7.
+- From week 10 on, no Monday-morning run reached the receipts; early picks were
+  posted Monday evening Eastern instead.
+
+## Margin distribution for win chances and "100 games" counts
+
+`game2_margin_dist.py` fits how often each final margin happens around the closing
+line (2010-2020), then scores 2021-2024 and 2025-2026. Normal with SD 12 (the site
+today) vs the normal curve times a weight for each margin (3, 7, 10, 14 are common;
+1, 2, 9 are rare):
+
+| Log loss, lower is better | 2021-2024 | 2025-2026 |
+|---|---:|---:|
+| Win chance: normal 12 / key numbers | 0.6105 / 0.6102 | 0.6081 / 0.6075 |
+| 100-game outcome split (6 groups): normal 12 / key numbers within each side | 1.640 / 1.621 | 1.620 / 1.595 |
+
+The win-chance difference is noise (the best normal SD is 11.0-11.25, also within
+noise). The outcome split is clearly better with key numbers (95% range of the
+improvement 0.010-0.027 and 0.011-0.039). The proposed site change keeps win chances
+from normal(line, 12) and uses the key-number weights only to split margins within
+each side. Cover chances at the closing line don't improve in 2021-2024, so this is
+not a betting edge.
