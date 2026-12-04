@@ -35,4 +35,7 @@ jobs:
           }
           JS
           node probe.mjs
+          for path in "/scoreboard?limit=1000" "/injuries" "/scoreboard?limit=1000&dates=2026&seasontype=2&week=14"; do
+            curl -sS -o /dev/null -w "%{http_code} curl gridline-espn-relay $path %{size_download} bytes\n" -A gridline-espn-relay -H "Accept: application/json" "https://site.api.espn.com/apis/site/v2/sports/football/nfl$path"
+          done
           echo "runner IP: $(curl -sS https://api.ipify.org)"
