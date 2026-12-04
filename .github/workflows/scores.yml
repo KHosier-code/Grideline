@@ -21,13 +21,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # For .github/scripts/espn-relay.sh.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
       - name: Refresh game status and scores
         env:
           GRIDLINE_INGEST_URL: ${{ secrets.GRIDLINE_INGEST_URL }}
           GRIDLINE_INGEST_TOKEN: ${{ secrets.GRIDLINE_INGEST_TOKEN }}
         run: |
-          status=$(curl -sS -o response.json -w '%{http_code}' -X POST \
-            -H "Authorization: Bearer $GRIDLINE_INGEST_TOKEN" \
-            "${GRIDLINE_INGEST_URL%/}/api/schedule/scheduled-refresh")
-          cat response.json; echo
+          # ESPN refuses the site's server, so hand it the ESPN pages it needs
+          # first. Each try can show it needs more (the current week, then
+          # each week's scoreboard), so relay and retry until it's complete.
+          for round in 1 2 3 4; do
+            bash .github/scripts/espn-relay.sh
+            status=$(curl -sS -o response.json -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $GRIDLINE_INGEST_TOKEN" \
+              "${GRIDLINE_INGEST_URL%/}/api/schedule/scheduled-refresh")
+            cat response.json; echo
+            if [ "$status" -lt 400 ] && [ "$(jq -r .status response.json)" = "success" ]; then exit 0; fi
+          done
           [ "$status" -lt 400 ]
