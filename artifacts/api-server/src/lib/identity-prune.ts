@@ -13,14 +13,21 @@ import { logger } from "./logger";
  * - Sleeper mappings from the last 21 days, and always the last three
  *   successful mapping runs.
  * Then VACUUM FULL gives the space back. Nothing references these tables.
+ *
+ * All four tables refuse UPDATE and DELETE by trigger (migrations 0023 and
+ * 0024), so each delete runs in a transaction that switches off that table's
+ * one guard and switches it back on before committing. ALTER TABLE is
+ * transactional: no other connection ever sees the guard off, and its lock
+ * holds other writers back until the guard is on again.
  */
 export const IDENTITY_MAPPING_KEEP_DAYS = 21;
 
-type Database = Pick<typeof db, "execute">;
+type Database = Pick<typeof db, "execute" | "transaction">;
 
-export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; statement: ReturnType<typeof sql> }> = [
+export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; guard: string; statement: ReturnType<typeof sql> }> = [
   {
     table: "player_identity_crosswalk_revisions",
+    guard: "player_identity_crosswalk_append_only",
     statement: sql`
       DELETE FROM player_identity_crosswalk_revisions r
       USING (
@@ -35,6 +42,7 @@ export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; statement: Return
   },
   {
     table: "nflverse_player_identities",
+    guard: "nflverse_player_identities_append_only",
     statement: sql`
       DELETE FROM nflverse_player_identities a
       WHERE a.import_id NOT IN (
@@ -49,6 +57,7 @@ export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; statement: Return
   },
   {
     table: "sleeper_player_crosswalk_evidence",
+    guard: "sleeper_player_crosswalk_evidence_append_only",
     statement: sql`
       DELETE FROM sleeper_player_crosswalk_evidence e
       USING (
@@ -63,6 +72,7 @@ export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; statement: Return
   },
   {
     table: "sleeper_identity_mappings",
+    guard: "sleeper_identity_mappings_append_only",
     statement: sql`
       DELETE FROM sleeper_identity_mappings m
       WHERE NOT EXISTS (
@@ -80,18 +90,27 @@ export type IdentityPruneResult = { table: string; deleted: number; vacuumed: bo
 /** Deletes repeated identity history, then compacts each table that lost rows. */
 export async function pruneIdentityHistory(database: Database = db): Promise<IdentityPruneResult[]> {
   const results: IdentityPruneResult[] = [];
-  for (const { table, statement } of IDENTITY_PRUNE_STATEMENTS) {
+  for (const { table, guard, statement } of IDENTITY_PRUNE_STATEMENTS) {
     const result: IdentityPruneResult = { table, deleted: 0, vacuumed: false };
     try {
-      const outcome = await database.execute(statement) as { rowCount?: number | null };
-      result.deleted = outcome.rowCount ?? 0;
+      result.deleted = await database.transaction(async (tx) => {
+        const guarded = (await tx.execute(sql`
+          SELECT 1 FROM pg_trigger
+          WHERE tgrelid = to_regclass(${table}) AND tgname = ${guard} AND tgenabled <> 'D'`)).rows.length > 0;
+        if (guarded) await tx.execute(sql.raw(`ALTER TABLE ${table} DISABLE TRIGGER ${guard}`));
+        const outcome = await tx.execute(statement) as { rowCount?: number | null };
+        if (guarded) await tx.execute(sql.raw(`ALTER TABLE ${table} ENABLE TRIGGER ${guard}`));
+        return outcome.rowCount ?? 0;
+      });
       if (result.deleted > 0) {
         // VACUUM can't run inside a transaction; db.execute runs it on its own.
         await database.execute(sql.raw(`VACUUM (FULL, ANALYZE) ${table}`));
         result.vacuumed = true;
       }
     } catch (error) {
-      result.error = error instanceof Error ? error.message.slice(0, 300) : String(error);
+      // Drizzle wraps the database's error in "Failed query: <sql>"; report the database's own message.
+      const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+      result.error = cause instanceof Error ? cause.message.slice(0, 300) : String(cause);
       logger.error({ error, table }, "Identity history cleanup failed for a table");
     }
     results.push(result);

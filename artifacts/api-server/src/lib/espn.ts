@@ -1,3 +1,4 @@
+import { espnJson } from "./espn-relay";
 import { logger } from "./logger";
 
 export type EspnTeam = {
@@ -35,7 +36,6 @@ type EspnResponse = {
   }>;
 };
 
-const espnBaseUrl = "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
 const cache = new Map<string, { expiresAt: number; value: unknown }>();
 let lastSuccessfulRequest: Date | null = null;
 let requestCountToday = 0;
@@ -105,17 +105,13 @@ function parseGame(eventValue: unknown, season: number, requestedWeek: number): 
 }
 
 async function fetchEspn(path: string, timeoutMs = 12_000): Promise<EspnResponse> {
-  const response = await fetch(`${espnBaseUrl}${path}`, {
-    headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!response.ok) {
-    throw new Error(`ESPN returned HTTP ${response.status}`);
+  const { body, source } = await espnJson(path, { signal: AbortSignal.timeout(timeoutMs) });
+  if (source === "espn") {
+    lastSuccessfulRequest = new Date();
+    requestCountToday += 1;
+    requestCountThisMonth += 1;
   }
-  lastSuccessfulRequest = new Date();
-  requestCountToday += 1;
-  requestCountThisMonth += 1;
-  return (await response.json()) as EspnResponse;
+  return body as EspnResponse;
 }
 
 export async function fetchSchedule(season: number, week: number, timeoutMs = 12_000): Promise<EspnGame[]> {

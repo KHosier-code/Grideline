@@ -1,4 +1,5 @@
 import { footballTime } from "./feed-schedule";
+import { espnJson } from "./espn-relay";
 import { logger } from "./logger";
 
 let cached = new Set<string>();
@@ -20,12 +21,11 @@ export async function getFeedGameDays(
     const signal = options.signal
       ? AbortSignal.any([options.signal, timeoutSignal])
       : timeoutSignal;
-    const response = await fetch(
-      `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${compactDate(-8)}-${compactDate(2)}&limit=100`,
+    const { body } = await espnJson(
+      `/scoreboard?dates=${compactDate(-8)}-${compactDate(2)}&limit=100`,
       { signal },
     );
-    if (!response.ok) throw new Error(`ESPN calendar HTTP ${response.status}`);
-    const payload = (await response.json()) as { events?: { date?: string }[] };
+    const payload = body as { events?: { date?: string }[] };
     if (!Array.isArray(payload.events))
       throw new Error("ESPN calendar missing events");
     const dates = new Set<string>();

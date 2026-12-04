@@ -1,10 +1,12 @@
-// Needs a development Postgres with the schema (DATABASE_URL); not part of CI.
-// Seeds repeated identity rows, runs the cleanup, and checks what's left.
+// Needs a development Postgres with the schema from lib/db/migrations, including
+// the append-only triggers (DATABASE_URL), seeded with repeated identity rows;
+// not part of CI. Runs the cleanup and checks what's left, and that every
+// append-only guard is back on afterwards.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
 import { db, pool } from "@workspace/db";
-import { pruneIdentityHistory } from "./identity-prune";
+import { IDENTITY_PRUNE_STATEMENTS, pruneIdentityHistory } from "./identity-prune";
 
 const count = async (table: string) => Number(((await db.execute(sql.raw(`select count(*)::int as n from ${table}`))).rows[0] as { n: number }).n);
 
@@ -26,5 +28,11 @@ test("identity cleanup keeps every distinct link and ID pair, drops repeats", as
   assert.deepEqual((await db.execute(sql`select mapping_run_id as r from sleeper_identity_mappings order by 1`)).rows.map((row) => row.r), ["run1", "run40", "run41"]);
   // A second run finds nothing more to do.
   assert.deepEqual((await pruneIdentityHistory()).map((r) => r.deleted), [0, 0, 0, 0]);
+  // The tables are append-only again: every guard is on and still refuses a delete.
+  for (const { table, guard } of IDENTITY_PRUNE_STATEMENTS) {
+    const state = await db.execute(sql`select tgenabled::text as s from pg_trigger where tgrelid = to_regclass(${table}) and tgname = ${guard}`);
+    assert.deepEqual(state.rows, [{ s: "O" }], guard);
+    await assert.rejects(db.execute(sql.raw(`delete from ${table}`)), (error: Error) => /append-only/.test(String((error.cause as Error | undefined)?.message ?? error.message)));
+  }
   await pool.end();
 });

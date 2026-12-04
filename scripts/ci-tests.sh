@@ -26,7 +26,7 @@ API_TESTS=(
   scheduler sleeper touchdown-board user-picks pick-grading game-projections
   stadiums team-fixture-verification consumer-team-analytics verified-imagery
  worker-ownership worker-rehearsal player-feed-recovery player-projections cbb-record season-cache receipts-restore visit-counts
- production-startup
+ production-startup identity-prune espn-relay
 )
 ROUTE_TESTS=(authorization usage-analytics)
 MIDDLEWARE_TESTS=(cbb-launch)
