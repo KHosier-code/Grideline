@@ -11,25 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Probe
+      - name: Probe spreads
         run: |
           UA="gridline-bowl-probe"
           curl -sS -A "$UA" "https://gambit-api.fantasy.espn.com/apis/v1/challenges/college-football-bowl-mania-2026?platform=chui&view=chui_default" -o bm.json
-          echo "== Bowl Mania: mapping types per outcome (first 3 bowls)"
-          jq -c '.propositions[:3][] | {name, date, status, outcomes: [.possibleOutcomes[] | {abbrev, maps: [.mappings[]? | "\(.type)=\(.value)"]}]}' bm.json
-          echo "== Bowl Mania: how many outcomes have BETTING_LINE"
-          jq '[.propositions[].possibleOutcomes[] | select(any(.mappings[]?; .type == "BETTING_LINE"))] | length' bm.json
-          echo "== Bowl Mania: proposition-level keys"
-          jq -c '.propositions[0] | keys' bm.json
-          jq -c '.propositions[0] | del(.possibleOutcomes) ' bm.json | cut -c1-1500
           curl -sS -A "$UA" "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&week=1&groups=80&limit=100&dates=2026" -o sb.json
-          echo "== Scoreboard: events with odds"
-          jq -r '.events[] | "\(.id) \(.date) \(.name[0:60]) odds=\((.competitions[0].odds // []) | length)"' sb.json | head -50
-          ev=$(jq -r '[.events[] | select(((.competitions[0].odds // []) | length) == 0)][0].id' sb.json)
-          last=$(jq -r '[.events[] | select(((.competitions[0].odds // []) | length) == 0)][-1].id' sb.json)
-          for e in $ev $last; do
-            echo "== Core odds for event $e"
-            curl -sS -A "$UA" "https://sports.core.api.espn.com/v2/sports/football/leagues/college-football/events/$e/competitions/$e/odds" | jq -c '{count, items: [.items[]? | {provider: .provider.name, spread, overUnder, details, home: .homeTeamOdds.moneyLine, away: .awayTeamOdds.moneyLine}]}' | cut -c1-800
-            echo "== Summary pickcenter for event $e"
-            curl -sS -A "$UA" "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=$e" | jq -c '{pickcenter: [.pickcenter[]? | {provider: .provider.name, spread, details, home: .homeTeamOdds.moneyLine, away: .awayTeamOdds.moneyLine}], odds: (.odds // [] | length)}' | cut -c1-800
-          done
+          echo "== propositions: spread, outcomes (subType, BETTING_LINE), formats"
+          jq -r '.propositions[] | "\(.description[0:28]) | \(.name) | spread=\(.spread) | fmts=\(.scoringFormatIds) | \([.possibleOutcomes[] | "\(.abbrev):\(.subType):\((.mappings // []) | map(select(.type=="BETTING_LINE")) | .[0].value // "-")"] | join(" "))"' bm.json
+          echo "== scoreboard odds on the 4 games that have them"
+          jq -c '.events[] | select(((.competitions[0].odds // []) | length) > 0) | {name: .shortName, details: .competitions[0].odds[0].details, spread: .competitions[0].odds[0].spread, home: .competitions[0].odds[0].homeTeamOdds.moneyLine, away: .competitions[0].odds[0].awayTeamOdds.moneyLine}' sb.json
+          echo "== challenge scoring formats"
+          jq -c '[.scoringFormats[]? | {id, name}]' bm.json
+          echo "== statisticDetails sample"
+          jq -c '.propositions[0].statisticDetails' bm.json | cut -c1-400
