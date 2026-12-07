@@ -30,6 +30,29 @@ BOARD = {"events": [
 ]}
 
 
+def prop(name, spread, away, home, event_id, lines=(None, None), ids=None):
+    """A Bowl Mania proposition shaped like the Dec 2026 challenge."""
+    ids = ids or (int(event_id) * 10 + 1, int(event_id) * 10 + 2)
+    def outcome(abbr, sub, competitor, line):
+        maps = [{"type": "COMPETITOR_ID", "value": str(competitor)}, {"type": "EVENT_ID", "value": event_id}]
+        if line is not None:
+            maps.append({"type": "BETTING_LINE", "value": str(line)})
+        return {"id": f"{event_id}-{abbr}", "abbrev": abbr, "name": abbr.title(), "subType": sub, "mappings": maps,
+                "choiceCounters": [{"scoringFormatId": 1, "percentage": 0.5, "count": 10}]}
+    return {"id": f"p{event_id}", "description": name, "name": f"{away} @ {home}", "status": "OPEN",
+            "date": 1797976800000, "spread": spread,
+            "possibleOutcomes": [outcome(away, "AWAY", ids[0], lines[0]), outcome(home, "HOME", ids[1], lines[1])]}
+
+
+CHALLENGE = {"propositions": [
+    prop("Gasparilla Bowl", -15.5, "CIN", "ALA", "11"),                       # spread only: home Alabama favored
+    prop("New Orleans Bowl", 1.5, "UL", "JXST", "12"),                        # spread only: away Louisiana favored
+    prop("CFP First Round Game", -20.5, "BOIS", "TEX", "13", lines=(850, -1450)),
+    prop("College Football Playoff Quarterfinal", -0.5, "IOWA/TEN", "ND", "14"),
+    prop("College Football Playoff Semifinal", -0.5, "Rose Bowl Winner", "Peach Bowl Winner", "15", ids=(-2, -1)),
+]}
+
+
 class DailyJobTest(unittest.TestCase):
     def test_scoreboard_alone_gives_bowls_with_lines(self):
         games = daily.games_from_scoreboard(BOARD)
@@ -70,6 +93,28 @@ class DailyJobTest(unittest.TestCase):
         self.assertIsNotNone(sheet["win"])
         self.assertTrue(np.isfinite(sheet["chalkWin"]))
 
+
+    def test_bowl_mania_spread_prices_bowls_with_no_other_line(self):
+        games = daily.games_from_bowlmania(CHALLENGE)
+        self.assertEqual([g["id"] for g in games], ["11", "12", "13"])  # undecided playoff games left out
+        games = daily.attach_win_chances(games, {})
+        by_id = {g["id"]: g for g in games}
+        # Spreads are from the home team's side: Alabama -15.5 at home, Louisiana favored on the road.
+        self.assertEqual(by_id["11"]["lineSource"], "ESPN Bowl Mania spread")
+        self.assertTrue(1 - by_id["11"]["winA"] > 0.8)  # team A is Cincinnati, the away underdog
+        self.assertTrue(0.5 < by_id["12"]["winA"] < 0.6)  # team A is Louisiana, home team +1.5
+        # A moneyline still wins over the spread.
+        self.assertEqual(by_id["13"]["lineSource"], "ESPN Bowl Mania")
+        self.assertTrue(by_id["13"]["winA"] < 0.15)
+
+    def test_a_scoreboard_line_wins_over_bowl_mania_spread(self):
+        games = daily.games_from_bowlmania(CHALLENGE)
+        alabama = games[0]["teams"][1]["id"]
+        fresh = {"11": {"home": alabama, "away": games[0]["teams"][0]["id"], "home_ml": None, "away_ml": None,
+                        "home_spread": -10.0, "provider": "Book"}}
+        game = daily.attach_win_chances(games, fresh)[0]
+        self.assertEqual(game["lineSource"], "ESPN spread")
+        self.assertAlmostEqual(game["winA"], daily.engine.spread_win_chance(10.0))
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,8 @@ type, and upload them to the site (weekly_reports, kind "bowls").
 
 Sources:
 - ESPN Bowl Mania (the matchups, each team's moneyline as ESPN shows it,
-  and the share of Bowl Mania players picking each team, per scoring format)
+  the point spread it sets for its against-the-spread game, and the share of
+  Bowl Mania players picking each team, per scoring format)
 - ESPN's college football scoreboard (fresher moneylines or spreads for
   upcoming games)
 
@@ -99,7 +100,10 @@ def games_from_bowlmania(challenge):
                 "crowd": {str(c["scoringFormatId"]): c.get("percentage") for c in outcome.get("choiceCounters", [])},
                 "entries": {str(c["scoringFormatId"]): c.get("count") for c in outcome.get("choiceCounters", [])},
             })
-        if any(not t["name"] or (t["abbr"] or "").upper() == "TBD" for t in teams):
+        # Playoff games whose teams aren't decided list placeholders ("Rose Bowl Winner",
+        # "IOWA/TEN", negative competitor ids) and a dummy -0.5 spread; leave them out.
+        if any(not t["name"] or (t["abbr"] or "").upper() == "TBD" or "/" in (t["abbr"] or "")
+               or "winner" in t["name"].lower() or (as_number(t["id"]) or 0) <= 0 for t in teams):
             continue
         winner = (prop.get("correctOutcomes") or [None])[0]
         games.append({
@@ -107,6 +111,9 @@ def games_from_bowlmania(challenge):
             "bowl": (prop.get("description") or prop.get("name") or "").split(":")[0].strip(),
             "kickoff": datetime.fromtimestamp(prop["date"] / 1000, timezone.utc).isoformat() if prop.get("date") else None,
             "status": (prop.get("status") or "").lower(),
+            # Bowl Mania's against-the-spread line, from the home team's side like the
+            # scoreboard's (Dec 2026: Texas -20.5 vs Boise State, Miami -6.5 vs Texas Tech).
+            "spread": as_number(prop.get("spread")),
             "teams": teams,
             "winner": 0 if winner and winner == teams[0]["outcome"] else 1 if winner and winner == teams[1]["outcome"] else None,
         })
@@ -198,7 +205,9 @@ def scoreboard_lines(board):
 
 
 def attach_win_chances(games, fresh):
-    """Team A's chance from the freshest line: scoreboard moneylines, else Bowl Mania's, else a spread."""
+    """Team A's chance from the freshest line: scoreboard moneylines, else Bowl Mania's, else the
+    scoreboard's spread, else Bowl Mania's spread. ESPN posts moneylines and scoreboard odds only
+    close to each game, so for most bowls Bowl Mania's spread is the only line for weeks."""
     for game in games:
         a, b = game["teams"]
         line = fresh.get(str(game["id"]))
@@ -215,6 +224,9 @@ def attach_win_chances(games, fresh):
             a_home = str(a["id"]) == str(line["home"])
             chance = engine.spread_win_chance(line["home_spread"] if a_home else -line["home_spread"])
             source = "ESPN spread"
+        elif game.get("spread") is not None and a["home"] != b["home"]:
+            chance = engine.spread_win_chance(game["spread"] if a["home"] else -game["spread"])
+            source = "ESPN Bowl Mania spread"
         game["winA"], game["lineSource"] = chance, source
     return [g for g in games if g["winA"] is not None]
 

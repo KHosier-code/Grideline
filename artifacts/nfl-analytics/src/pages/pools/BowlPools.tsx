@@ -173,7 +173,7 @@ export default function BowlPools() {
           <h2 id="pools-sheet-title">Your sheet <small>{rows.length} bowls</small></h2>
           <CopyButton text={sheetText(rows, active.scoring)} onCopied={() => countEvent('bowl_sheet_copied', key ?? undefined)} />
         </div>
-        <p className="pools-muted">{active.scoring === 'confidence' ? 'Most points first.' : 'In date order.'} Win chances from the betting line ({report.games.find(game => game.lineSource)?.lineSource ?? 'ESPN'}), updated {new Date(report.generatedAt).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET. &ldquo;Picked by&rdquo; is the share of ESPN Bowl Mania players who made the same pick.</p>
+        <p className="pools-muted">{active.scoring === 'confidence' ? 'Most points first.' : 'In date order.'} Win chances from the betting line ({[...new Set(report.games.map(game => game.lineSource).filter(Boolean))].join(', ') || 'ESPN'}), updated {new Date(report.generatedAt).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET. &ldquo;Picked by&rdquo; is the share of ESPN Bowl Mania players who made the same pick.</p>
         <ol className="pools-sheet">{rows.map(row => <SheetLine key={row.game.id} row={row} scoring={active.scoring} />)}</ol>
       </section>
 
