@@ -66,8 +66,8 @@ class DailyJobTest(unittest.TestCase):
                 {"provider": {"name": "Book"}, "spread": 7.0, "homeTeamOdds": {"favorite": False, "moneyLine": 240},
                  "awayTeamOdds": {"favorite": True, "moneyLine": -300}}]}}
         asked = []
-        found = daily.fill_missing_lines(games, fresh, fetch=lambda event: asked.append(event) or pages.get(event))
-        self.assertEqual((found, asked), (1, ["9"]))  # the scoreboard-priced game isn't looked up
+        found = daily.fill_missing_lines(games, fresh, fetch=lambda kind, event: asked.append((kind, event)) or pages.get(event))
+        self.assertEqual((found, asked), (1, [("summary", "9")]))  # the scoreboard-priced game isn't looked up
         self.assertEqual(fresh["9"]["home_spread"], 7.0)
         priced = daily.attach_win_chances(games, fresh)
         self.assertEqual(len(priced), 2)
@@ -78,11 +78,25 @@ class DailyJobTest(unittest.TestCase):
         games = daily.games_from_scoreboard(BOARD)[:1]
         games[0]["id"] = "9"
         fresh = {}
-        def broken(event):
+        def broken(kind, event):
             raise ValueError("bad page")
-        self.assertEqual(daily.fill_missing_lines(games, fresh, fetch=lambda event: {"pickcenter": []}), 0)
+        self.assertEqual(daily.fill_missing_lines(games, fresh, fetch=lambda kind, event: {"pickcenter": [], "items": []}), 0)
         self.assertEqual(daily.fill_missing_lines(games, fresh, fetch=broken), 0)
         self.assertEqual(daily.attach_win_chances(games, fresh), [])
+
+    def test_the_odds_feed_fills_in_when_the_game_page_has_no_line(self):
+        games = daily.games_from_scoreboard(BOARD)[:1]  # Miami (away, listed first) at Ohio
+        games[0]["id"] = "9"
+        games[0]["teams"][0]["id"], games[0]["teams"][1]["id"] = "12", "34"  # ESPN team ids are numbers
+        feed = {"items": [{"provider": {"name": "Feed"}, "spread": -3.5,
+                           "homeTeamOdds": {"favorite": True, "moneyLine": -160, "team": {"$ref": "http://x/teams/34?lang=en"}},
+                           "awayTeamOdds": {"favorite": False, "moneyLine": 135, "team": {"$ref": "http://x/teams/12?lang=en"}}}]}
+        fresh = {}
+        found = daily.fill_missing_lines(games, fresh, fetch=lambda kind, event: {"pickcenter": []} if kind == "summary" else feed)
+        self.assertEqual(found, 1)
+        priced = daily.attach_win_chances(games, fresh)
+        self.assertEqual(priced[0]["lineSource"], "Feed")
+        self.assertTrue(0.38 < priced[0]["winA"] < 0.44)  # Miami, the +135 underdog
 
     def test_the_favorite_flag_sets_the_spread_sign(self):
         line = daily.odds_line({"spread": 4.5, "homeTeamOdds": {"favorite": True}, "awayTeamOdds": {}}, {"home": "h", "away": "a"})

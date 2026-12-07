@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -37,6 +38,8 @@ BOWL_MANIA = "https://gambit-api.fantasy.espn.com/apis/v1/challenges/college-foo
 SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&week=1&groups=80&limit=100&dates={season}"
 # One game's page; its pickcenter has the line when the scoreboard leaves it off.
 SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event={event}"
+# ESPN's odds feed for one game, for when its page has no pickcenter yet.
+EVENT_ODDS = "https://sports.core.api.espn.com/v2/sports/football/leagues/college-football/events/{event}/competitions/{event}/odds"
 POOL_SIZES = (10, 25, 50, 100, 250)
 SCORINGS = ("confidence", "straight")
 # Bowl Mania scoring formats: 1 straight-up (default), 2 confidence, 3 against the spread.
@@ -220,25 +223,53 @@ def summary_line(summary):
     return None
 
 
+def team_ref_id(side):
+    """The team id at the end of an odds feed's team link (.../teams/333?...)."""
+    match = re.search(r"/teams/(\d+)", ((side or {}).get("team") or {}).get("$ref", ""))
+    return match.group(1) if match else None
+
+
+def event_odds_line(feed):
+    """The line from one game's odds feed: the first entry with a price."""
+    for odds in (feed or {}).get("items") or []:
+        sides = {"home": team_ref_id(odds.get("homeTeamOdds")), "away": team_ref_id(odds.get("awayTeamOdds"))}
+        line = odds_line(odds, sides) if all(sides.values()) else None
+        if line:
+            return line
+    return None
+
+
 def fill_missing_lines(games, fresh, fetch=None):
-    """ESPN's postseason scoreboard only prices the next few games; look the rest up one game at a time."""
-    pause = 0.3 if fetch is None else 0  # be gentle with ESPN; tests pass their own pages
-    fetch = fetch or (lambda event: fetch_json(SUMMARY.format(event=event), tries=2))
-    found = 0
+    """ESPN's postseason scoreboard only prices the next few games; look the rest up one game at a time,
+    first on the game's page, then in its odds feed. fetch(kind, event) -> JSON or None; tests pass their own."""
+    pause = 0.3 if fetch is None else 0  # be gentle with ESPN
+    urls = {"summary": SUMMARY, "odds": EVENT_ODDS}
+    fetch = fetch or (lambda kind, event: fetch_json(urls[kind].format(event=event), tries=2))
+    seen = {"looked up": 0, "page": 0, "page lines": 0, "feed entries": 0, "found": 0}
     for game in games:
         key = str(game["id"])
         a, b = game["teams"]
         if key in fresh or (a["moneyline"] and b["moneyline"]) or game["status"] not in ("", "open", "pre", "scheduled"):
             continue
+        seen["looked up"] += 1
+        line = None
         try:
-            line = summary_line(fetch(key))
+            page = fetch("summary", key)
+            seen["page"] += page is not None
+            seen["page lines"] += len((page or {}).get("pickcenter") or [])
+            line = summary_line(page)
+            if not line:
+                feed = fetch("odds", key)
+                seen["feed entries"] += len((feed or {}).get("items") or [])
+                line = event_odds_line(feed)
         except Exception as error:  # one bad page shouldn't stop the rest
-            print(f"  no game page for {game['bowl']}: {error}")
-            line = None
+            print(f"  lookup failed for {game['bowl']}: {error}")
         if line:
-            fresh[key], found = line, found + 1
+            fresh[key] = line
+            seen["found"] += 1
         time.sleep(pause)
-    return found
+    print("Game lookups: " + ", ".join(f"{k} {v}" for k, v in seen.items()))
+    return seen["found"]
 
 
 def attach_win_chances(games, fresh):
