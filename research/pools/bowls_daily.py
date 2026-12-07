@@ -219,6 +219,11 @@ def attach_win_chances(games, fresh):
     return [g for g in games if g["winA"] is not None]
 
 
+def waiting_on_lines(games):
+    """Bowls with both teams set but no line yet (run after attach_win_chances), by name."""
+    return sorted(g["bowl"] for g in games if g.get("winA") is None)
+
+
 def build_payload(games, season, sims, check_sims, seed=7):
     rng = np.random.default_rng(seed)
     games = sorted(games, key=lambda g: (g["kickoff"] or "", g["bowl"]))
@@ -300,11 +305,15 @@ def main():
             print(f"Using ESPN's scoreboard instead: {len(games)} bowls (no pick data, so chalk sheets)")
         fresh = scoreboard_lines(board)
         print(f"Scoreboard: {len((board or {}).get('events', []))} events, {len(fresh)} with odds")
+    matched = games
     games = attach_win_chances(games, fresh)
+    awaiting = waiting_on_lines(matched)
+    print(f"Waiting on a line: {len(awaiting)}" + (f" ({', '.join(awaiting)})" if awaiting else ""))
     if not games:
         print("No bowls with both teams and a line yet; nothing to publish.")
         return
     payload = build_payload(games, args.season, args.sims, args.check_sims)
+    payload["awaitingLines"] = awaiting
     crowd = ", ".join(f"{scoring} {info['available']}" for scoring, info in payload["crowd"].items())
     print(f"{len(payload['games'])} bowls, {len(payload['sheets'])} sheets, crowd data: {crowd}")
     if args.out:

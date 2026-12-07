@@ -53,6 +53,15 @@ class DailyJobTest(unittest.TestCase):
         self.assertIsNone(sheet["win"])
         self.assertEqual(sorted(sheet["points"]), [1, 2, 3])
 
+    def test_bowls_without_a_line_are_listed_as_waiting(self):
+        games = daily.games_from_scoreboard(BOARD)
+        priced = daily.attach_win_chances(games, {})  # no lines at all
+        self.assertEqual(priced, [])
+        self.assertEqual(daily.waiting_on_lines(games), ["Test Bowl"] * 3)
+        games = daily.games_from_scoreboard(BOARD)
+        daily.attach_win_chances(games, daily.scoreboard_lines(BOARD))
+        self.assertEqual(daily.waiting_on_lines(games), [])
+
     def test_a_game_nobody_has_picked_yet_counts_as_missing(self):
         games = [{"teams": [{"crowd": {"2": 0.7}}, {"crowd": {"2": 0.3}}]},
                  {"teams": [{"crowd": {"2": 0.0}}, {"crowd": {"2": 0.0}}]},
