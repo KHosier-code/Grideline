@@ -31,6 +31,7 @@ import { syncNflverseHistory } from "../lib/nflverse";
 import { personnelRefreshStatus, startPersonnelRefresh } from "../lib/personnel-refresh";
 import { syncEspnScheduleCoverage } from "../lib/schedule";
 import { syncEspnInjuries } from "../lib/availability";
+import { acceptEspnRelay, espnRelayStatus } from "../lib/espn-relay";
 import { rebuildPregameFeatures } from "../lib/features";
 
 const router: IRouter = Router();
@@ -1003,6 +1004,21 @@ router.post("/schedule/scheduled-refresh", async (req, res): Promise<void> => {
     req.log.error({ error: reason }, "Scheduled score refresh failed");
     res.status(502).json({ status: "failed", reason });
   }
+});
+
+/**
+ * ESPN refuses the server's address, so GitHub workflows fetch the ESPN pages
+ * the server couldn't (GET lists them) and post them here (lib/espn-relay.ts).
+ */
+router.get("/espn/relay", (req, res): void => {
+  if (!authorizeIngest(req, res)) return;
+  res.json(espnRelayStatus());
+});
+
+router.post("/espn/relay", (req, res): void => {
+  if (!authorizeIngest(req, res)) return;
+  const result = acceptEspnRelay((req.body as { responses?: unknown } | undefined)?.responses);
+  res.json({ ...result, ignored: result.ignored.slice(0, 20), wanted: espnRelayStatus().wanted.length });
 });
 
 /** The ESPN injury report alone (GitHub "Weather" workflow), so it refreshes through the day. */

@@ -11,9 +11,9 @@ import {
   teamsTable,
 } from "@workspace/db";
 import { fetchTeams } from "./espn";
+import { espnJson } from "./espn-relay";
 import { logger } from "./logger";
 
-const espnBaseUrl = "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
 
 type RecordValue = Record<string, unknown>;
 
@@ -37,12 +37,11 @@ async function fetchJsonWithRetry(path: string, attempts = 3): Promise<RecordVal
   let lastError: unknown;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      const response = await fetch(`${espnBaseUrl}${path}`, {
-        headers: { Accept: "application/json", "User-Agent": "Gridline/0.2" },
+      const { body } = await espnJson(path, {
+        headers: { "User-Agent": "Gridline/0.2" },
         signal: AbortSignal.timeout(30_000),
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return record(await response.json());
+      return record(body);
     } catch (error) {
       lastError = error;
       logger.warn({ error, path, attempt }, "ESPN availability request failed");

@@ -43,3 +43,14 @@ test("the plan lists each task's start time, soonest first", () => {
   assert.deepEqual(plan.map((item) => `${item.kind}@${item.at.slice(11, 16)}`),
     ["injuries@15:40", "weather@15:40", "picks@15:45", "odds@16:20", "scores@17:00"]);
 });
+
+test("Monday's early-line run fires once at 12:40 UTC, whatever the kickoffs", () => {
+  // Monday Nov 30 2026, no games within the clock's kickoff window.
+  const due = (iso: string, done = new Set<string>()) => dueClockTasks(new Date(iso), [], done).map((task) => task.key);
+  assert.deepEqual(due("2026-11-30T12:39:00Z"), []);
+  assert.deepEqual(due("2026-11-30T12:40:00Z"), ["early:2026-11-30T12:40:00.000Z"]);
+  assert.deepEqual(due("2026-11-30T13:05:00Z", new Set(["early:2026-11-30T12:40:00.000Z"])), []);
+  assert.deepEqual(due("2026-11-30T13:10:00Z"), []);
+  // Not on other days.
+  assert.deepEqual(due("2026-12-01T12:45:00Z"), []);
+});

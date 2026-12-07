@@ -13,11 +13,14 @@ Steps, all from free ESPN data:
      fit on every earlier season (see roster.py).
   2. This season's rosters from ESPN team pages -> each team's preseason
      prior (returning production and transfers).
-  3. This season's finished games -> ratings refit with that prior.
+  3. This season's finished games -> ratings refit with that prior. Players
+     who sat out their team's last game are assumed out (availability.py).
   4. Today's and tomorrow's games: our margin and total against the
      sportsbook line ESPN shows. A pick is a spread where we disagree with
-     the current line by 2+ points (the 2025-26 test: 52-54% against
-     opening lines, and lines moved our way about twice as often as against).
+     the current line by 2+ points. No rule has beaten closing lines in
+     testing (README.md); against 2025-26 openers 2-6 point gaps won 52%,
+     not significantly above break-even, though lines moved our way 2.5x as
+     often as against.
   5. Finals from the last few days, so the site can grade earlier picks.
 
 The site keeps every run. A pick counts at the first run that showed it
@@ -36,6 +39,7 @@ from datetime import datetime, timedelta, timezone
 import numpy as np
 import pandas as pd
 
+import availability
 from ratings import Params, Ratings, load_games
 from factors import box_from_sportsdataverse, possessions, rank_factors, team_factors, team_games
 from roster import RosterPrior, design, player_seasons, turnover
@@ -131,7 +135,44 @@ def box(game_id):
             }
         except (KeyError, ValueError, AttributeError, IndexError, TypeError):
             return None
-    return sides if len(sides) == 2 else None
+    if len(sides) != 2:
+        return None
+    for team_id, rows in player_lines(data).items():
+        if team_id in sides:
+            sides[team_id]["players"] = rows
+    return sides
+
+
+def player_lines(data):
+    """{team: {athlete: [minutes, game score]}} from a summary's player box
+    (for availability.py). Anything unreadable is left out."""
+    out = {}
+    for team in (data.get("boxscore") or {}).get("players") or []:
+        try:
+            block = team["statistics"][0]
+            keys = block["keys"]
+        except (KeyError, IndexError, TypeError):
+            continue
+        rows = {}
+        for a in block.get("athletes") or []:
+            try:
+                athlete = str(a["athlete"]["id"])
+                s = dict(zip(keys, a.get("stats") or []))
+                if a.get("didNotPlay") or not s:
+                    rows[athlete] = [0.0, 0.0]
+                    continue
+                fgm, fga = (float(x) for x in s["fieldGoalsMade-fieldGoalsAttempted"].split("-"))
+                ftm, fta = (float(x) for x in s["freeThrowsMade-freeThrowsAttempted"].split("-"))
+                f = lambda k: float(s.get(k) or 0)  # noqa: E731
+                rows[athlete] = [f("minutes"), availability.game_score({
+                    "pts": f("points"), "fgm": fgm, "fga": fga, "ftm": ftm, "fta": fta, "oreb": f("offensiveRebounds"),
+                    "dreb": f("defensiveRebounds"), "stl": f("steals"), "ast": f("assists"), "blk": f("blocks"),
+                    "pf": f("fouls"), "tov": f("turnovers")})]
+            except (KeyError, ValueError, AttributeError, TypeError):
+                continue
+        if rows:
+            out[str((team.get("team") or {}).get("id"))] = rows
+    return out
 
 
 def num(value):
@@ -198,8 +239,9 @@ def history(data_dir, current):
 
 def current_games(season, teams, cache_dir, today):
     """This season's finished D-I vs D-I games with possessions, plus their box
-    scores in factors.team_games form (cached; v2 keeps the full box)."""
-    path = os.path.join(cache_dir, f"boxes_v2_{season}.json")
+    scores in factors.team_games form (cached; v2 keeps the full box, v3 adds
+    each player's minutes and game score for availability.py)."""
+    path = os.path.join(cache_dir, f"boxes_v3_{season}.json")
     cache = json.load(open(path)) if os.path.exists(path) else {}
     start = datetime(season - 1, 11, 1).date()
     days = [start + timedelta(days=i) for i in range((today - start).days + 1)] if today >= start else []
@@ -295,6 +337,9 @@ def main(data_dir, cache_dir, out_path=None):
     games, boards, boxes = current_games(season, set(teams), cache_dir, today - timedelta(days=1))
     print(f"{len(games)} finished games this season", flush=True)
     model = Ratings(sorted(teams), prior, BASE, league=league).fit(games, pd.Timestamp(now).tz_convert(None))
+    # Share of each team's production that sat out its last game (availability.py).
+    missing = availability.missing_share([(pd.Timestamp(b["date"]), t, b["stats"][t].get("players") or {})
+                                          for b in boxes for t in (b["home"], b["away"])])
 
     # Records from this season's finals.
     record = {team: [0, 0] for team in teams}
@@ -343,6 +388,8 @@ def main(data_dir, cache_dir, out_path=None):
     game_rows = []
     for g, ln in zip(upcoming, lines):
         hp, ap, pace = model.predict(g["home"], g["away"], g["neutral"])
+        shift = availability.POINTS_PER_SHARE * (missing.get(g["away"], 0.0) - missing.get(g["home"], 0.0)) / 2
+        hp, ap = hp + shift, ap - shift
         margin = hp - ap
         row = {"id": g["id"], "tip": g["tip"], "neutral": g["neutral"],
                "home": {"id": g["home"], "rank": r_net[g["home"]], "apRank": g["home_seed"] if g["home_seed"] and g["home_seed"] < 99 else None},

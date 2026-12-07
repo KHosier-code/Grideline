@@ -59,8 +59,22 @@ test("top-10 record only counts fully graded weeks", () => {
   assert.deepEqual([record.topFive.picks, record.topFive.hits], [5, 3]);
   assert.ok(Math.abs(record.topFive.expectedHits - 2.4) < 0.06, `${record.topFive.expectedHits}`);
   assert.equal(record.weeks[0].topFiveHits, 3);
+  // A later game not graded yet: its players have no results and neither do their teammates.
+  const later = board.map((entry, index) => (index >= 5 ? { ...entry, team: "CCC" } : entry));
   const partial = new Map([...results].slice(0, 5));
-  assert.equal(topTenRecord([{ board, results: partial }]).weeksGraded, 0);
+  assert.equal(topTenRecord([{ board: later, results: partial }]).weeksGraded, 0);
+});
+
+test("a top-10 player who didn't play is void once his team's game is graded", () => {
+  const board = Array.from({ length: 12 }, (_, index) => ({ ...pick(`p${index}`, 0.5 - index / 100, SUN), generatedAt: new Date(), lockedAt: new Date() }));
+  // p3 sat out: no result, but his teammates were graded.
+  const results = new Map(board.filter((entry) => entry.playerId !== "p3").map((entry, index) => [entry.playerId, index % 2 === 0]));
+  const record = topTenRecord([{ week: 10, board, results }]);
+  assert.deepEqual([record.weeksGraded, record.topTenPicks, record.topFive.picks], [1, 9, 4]);
+  // Expected hits leave out the void pick's probability too.
+  const expected = board.slice(0, 10).filter((entry) => entry.playerId !== "p3").reduce((sum, entry) => sum + entry.probability, 0);
+  assert.ok(Math.abs(record.expectedHits - expected) < 0.06, `${record.expectedHits}`);
+  assert.equal(record.weeks[0].picks, 9);
 });
 
 test("top-10 profit uses each pick's book price and skips unpriced picks", () => {

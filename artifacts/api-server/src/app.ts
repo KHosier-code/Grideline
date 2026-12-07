@@ -73,6 +73,8 @@ app.use(
 );
 // Weekly touchdown runs are larger than the default 100 KB body limit.
 app.use(["/api/touchdowns/ingest", "/api/games/projections/ingest", "/api/reports/ingest"], express.json({ limit: "4mb" }));
+// ESPN pages relayed by GitHub workflows (lib/espn-relay.ts); a week's scoreboard alone can be a few MB.
+app.use("/api/espn/relay", express.json({ limit: "32mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

@@ -21,6 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # For .github/scripts/espn-relay.sh.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
       - name: Capture kickoff forecasts
         env:
           GRIDLINE_INGEST_URL: ${{ secrets.GRIDLINE_INGEST_URL }}
@@ -39,8 +43,13 @@ jobs:
           GRIDLINE_INGEST_URL: ${{ secrets.GRIDLINE_INGEST_URL }}
           GRIDLINE_INGEST_TOKEN: ${{ secrets.GRIDLINE_INGEST_TOKEN }}
         run: |
-          status=$(curl -sS -o injuries.json -w '%{http_code}' -X POST \
-            -H "Authorization: Bearer $GRIDLINE_INGEST_TOKEN" \
-            "${GRIDLINE_INGEST_URL%/}/api/injuries/scheduled-capture")
-          cat injuries.json; echo
-          [ "$status" -lt 400 ]
+          # ESPN refuses the site's server; hand it the injury report first.
+          for round in 1 2 3; do
+            bash .github/scripts/espn-relay.sh
+            status=$(curl -sS -o injuries.json -w '%{http_code}' -X POST \
+              -H "Authorization: Bearer $GRIDLINE_INGEST_TOKEN" \
+              "${GRIDLINE_INGEST_URL%/}/api/injuries/scheduled-capture")
+            cat injuries.json; echo
+            [ "$status" -lt 400 ] && exit 0
+          done
+          exit 1

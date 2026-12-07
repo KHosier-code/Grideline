@@ -191,7 +191,7 @@ export default function BowlPools() {
         <ul>
           <li><b>Who wins:</b> each team&apos;s chance comes from the betting line, with the sportsbook&apos;s cut removed. In 177 bowls from 2022 to 2025, those chances were well calibrated.</li>
           <li><b>Who your pool picks:</b> we simulate your pool thousands of times. The players pick the way ESPN Bowl Mania players actually did. Some lean toward favorites and some toward upsets, and in a sharp pool a few follow the betting odds.</li>
-          <li><b>Your sheet:</b> we start from every favorite, with the most points on the surest games. Then we keep an upset or a points swap only when it raises your chance of finishing first.</li>
+          <li><b>Your sheet:</b> we start from every favorite, with the most points on the surest games. Then we keep an upset or a points swap only when it clearly raises your chance of finishing first, and we check the finished sheet on a fresh set of simulated pools. If it isn&apos;t better there, you get the every-favorite sheet.</li>
           <li><b>Tested:</b> on the 2022–2025 bowls, the every-favorite sheet won a simulated 25-person confidence pool 14–34% of the time, against 4% for a random entry. Adding upsets helped most in big pools, sharp pools and one-point-a-game pools.</li>
         </ul>
         <p className="pools-muted"><b>What we can&apos;t promise.</b> These are estimates from simulated pools, and your pool may pick differently from ESPN&apos;s players. Many bowls are close to coin flips, so even the best sheet loses most pools. Opt-outs move the lines, so check back before your pool locks.</p>

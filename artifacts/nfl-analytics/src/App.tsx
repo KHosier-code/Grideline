@@ -4,8 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ChevronRight, Loader2 } from 'lucide-react';
 import { Link, Redirect, Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { ErrorBoundary } from '@/components/error-boundary';
-import { Toaster } from '@/components/ui/toaster';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { useRouteMetadata } from '@/lib/public-metadata';
 import { countPageView } from '@/lib/visits';
@@ -39,6 +37,8 @@ const SharePicks = lazy(() => import('@/pages/consumer/SharePicks'));
 const Pickem = lazy(() => import('@/pages/consumer/Pickem'));
 const AdminRoutes = lazy(() => import('@/pages/admin/AdminApp'));
 const Matchups = lazy(() => import('@/pages/consumer/Matchups'));
+// Nothing on the public site raises a toast, so its code loads after the page.
+const Toaster = lazy(() => import('@/components/ui/toaster').then(module => ({ default: module.Toaster })));
 
 const queryClient = new QueryClient();
 
@@ -131,6 +131,12 @@ function SignInRedirect() {
   return <Redirect to={`/sign-in?redirect_url=${encodeURIComponent(window.location.href)}`} replace />;
 }
 
+/** Signed out: the admin workspace asks for a sign-in; any other unknown address is a plain not-found page. */
+function SignedOutFallback() {
+  const [location] = useLocation();
+  return location === '/admin' || location.startsWith('/admin/') ? <SignInRedirect /> : <ConsumerShell><NotFound /></ConsumerShell>;
+}
+
 function Router() {
   useRouteMetadata();
   const [location] = useLocation();
@@ -178,7 +184,7 @@ function Router() {
     <Route path="/props"><ConsumerShell><TouchdownPicks /></ConsumerShell></Route>
     <Route path="/nfl"><ConsumerShell><PickSheet /></ConsumerShell></Route>
     <Route path="/"><ConsumerShell><Home /></ConsumerShell></Route>
-    <Route component={SignInRedirect} />
+    <Route component={SignedOutFallback} />
   </Switch></RoutedErrorBoundary>;
   return <RoutedErrorBoundary><Switch>
       <Route path="/admin" component={AdminRoutes} />
@@ -213,12 +219,12 @@ function Router() {
           (PickSheet) without Clerk; only this branch grants signed-in routing. */}
       <Route path="/nfl"><ConsumerShell><PickSheet /></ConsumerShell></Route>
       <Route path="/"><ConsumerShell><Home /></ConsumerShell></Route>
-      <Route component={NotFound} />
+      <Route><ConsumerShell><NotFound /></ConsumerShell></Route>
   </Switch></RoutedErrorBoundary>;
 }
 
 function App() {
-  return <QueryClientProvider client={queryClient}><TooltipProvider><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter><Toaster /></TooltipProvider></QueryClientProvider>;
+  return <QueryClientProvider client={queryClient}><WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}><Router /></WouterRouter><Suspense fallback={null}><Toaster /></Suspense></QueryClientProvider>;
 }
 
 export default App;

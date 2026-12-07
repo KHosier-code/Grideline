@@ -1169,3 +1169,20 @@
   .gl-sport-row-cbb .gl-sport-phone-lines { display: block; }
   .gl-sport-chips { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Home: the two next steps under the headline, and how we keep score. */
+.gl-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.gl-hero-actions .button { height: 42px; padding: 0 18px; font-size: 14px; }
+.gl-trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.gl-trust > div { display: grid; align-content: start; gap: 6px; padding: 18px 20px; border: 1px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--card)); }
+.gl-trust b { font-family: var(--gl-display); font-size: 16px; }
+.gl-trust p { margin: 0; color: hsl(var(--muted-foreground)); font-size: 14px; line-height: 1.55; }
+.gl-trust .gl-link { font-size: 14px; font-weight: 700; }
+@media (max-width: 900px) { .gl-trust { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .gl-sport-chips.gl-sport-chips-teams { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gl-notfound-links { max-width: 900px; }
+
+/* Links inside running text are underlined, not told apart by color alone (WCAG 1.4.1). */
+.gl-footer-inner p a, .gl-lede a, .gl-prose p a { text-decoration: underline; text-underline-offset: 2px; }
+/* Player names in the TD table are tap targets: at least 24px tall. */
+.gl-td-name { display: inline-block; min-height: 24px; line-height: 24px; }

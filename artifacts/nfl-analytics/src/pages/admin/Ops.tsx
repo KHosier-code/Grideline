@@ -17,10 +17,10 @@ type Ops = {
   github: { runs: Array<{ name: string; status: string; conclusion: string | null; event: string; createdAt: string; url: string }> | null; error: string | null };
 };
 type Run = { season: number; week: number; at: string };
-type TaskKind = 'odds' | 'weather' | 'injuries' | 'picks' | 'scores';
+type TaskKind = 'odds' | 'weather' | 'injuries' | 'picks' | 'early' | 'scores';
 
 const TASK_LABEL: Record<TaskKind, string> = {
-  odds: 'Sportsbook lines', weather: 'Kickoff weather', injuries: 'Injury report', picks: 'Weekly picks re-run', scores: 'Live scores',
+  odds: 'Sportsbook lines', weather: 'Kickoff weather', injuries: 'Injury report', picks: 'Weekly picks re-run', early: 'Monday early-line run', scores: 'Live scores',
 };
 const REPORT_LABEL: Record<string, string> = {
   usage: 'Player usage', replay: 'Replay', matchups: 'Matchup report', 'share-td': 'Share card', 'share-clip': 'Share clip', 'td-props': 'TD prop prices',

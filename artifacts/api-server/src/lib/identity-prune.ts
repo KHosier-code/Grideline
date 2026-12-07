@@ -14,19 +14,20 @@ import { logger } from "./logger";
  *   successful mapping runs.
  * Then VACUUM FULL gives the space back. Nothing references these tables.
  *
- * Each table has an append-only trigger that rejects every UPDATE and DELETE.
- * The cleanup switches that one trigger off inside its own transaction and
- * back on before committing, so the guard stays in force for everything else
- * and comes back even if the delete fails.
+ * All four tables refuse UPDATE and DELETE by trigger (migrations 0023 and
+ * 0024), so each delete runs in a transaction that switches off that table's
+ * one guard and switches it back on before committing. ALTER TABLE is
+ * transactional: no other connection ever sees the guard off, and its lock
+ * holds other writers back until the guard is on again.
  */
 export const IDENTITY_MAPPING_KEEP_DAYS = 21;
 
 type Database = Pick<typeof db, "execute" | "transaction">;
 
-export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; trigger: string; statement: ReturnType<typeof sql> }> = [
+export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; guard: string; statement: ReturnType<typeof sql> }> = [
   {
     table: "player_identity_crosswalk_revisions",
-    trigger: "player_identity_crosswalk_append_only",
+    guard: "player_identity_crosswalk_append_only",
     statement: sql`
       DELETE FROM player_identity_crosswalk_revisions r
       USING (
@@ -41,7 +42,7 @@ export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; trigger: string; 
   },
   {
     table: "nflverse_player_identities",
-    trigger: "nflverse_player_identities_append_only",
+    guard: "nflverse_player_identities_append_only",
     statement: sql`
       DELETE FROM nflverse_player_identities a
       WHERE a.import_id NOT IN (
@@ -56,7 +57,7 @@ export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; trigger: string; 
   },
   {
     table: "sleeper_player_crosswalk_evidence",
-    trigger: "sleeper_player_crosswalk_evidence_append_only",
+    guard: "sleeper_player_crosswalk_evidence_append_only",
     statement: sql`
       DELETE FROM sleeper_player_crosswalk_evidence e
       USING (
@@ -71,13 +72,13 @@ export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; trigger: string; 
   },
   {
     table: "sleeper_identity_mappings",
-    trigger: "sleeper_identity_mappings_append_only",
+    guard: "sleeper_identity_mappings_append_only",
     statement: sql`
       DELETE FROM sleeper_identity_mappings m
       WHERE NOT EXISTS (
         SELECT 1 FROM sleeper_identity_mapping_runs r
         WHERE r.mapping_run_id = m.mapping_run_id
-          AND (r.started_at >= now() - make_interval(days => ${IDENTITY_MAPPING_KEEP_DAYS}::int)
+          AND (r.started_at >= now() - make_interval(days => ${IDENTITY_MAPPING_KEEP_DAYS})
             OR r.mapping_run_id IN (
               SELECT mapping_run_id FROM sleeper_identity_mapping_runs
               WHERE status = 'success' ORDER BY completed_at DESC NULLS LAST LIMIT 3)))`,
@@ -86,30 +87,19 @@ export const IDENTITY_PRUNE_STATEMENTS: Array<{ table: string; trigger: string; 
 
 export type IdentityPruneResult = { table: string; deleted: number; vacuumed: boolean; error?: string };
 
-/**
- * Drizzle wraps database errors as "Failed query: <the SQL>", which says
- * nothing about why; the database's own message is on `cause`.
- */
-export function describeDatabaseError(error: unknown): string {
-  if (!(error instanceof Error)) return String(error).slice(0, 300);
-  const cause = (error as { cause?: unknown }).cause;
-  if (cause instanceof Error) {
-    const code = (cause as { code?: unknown }).code;
-    return `${typeof code === "string" ? `${code} ` : ""}${cause.message}`.slice(0, 300);
-  }
-  return error.message.slice(0, 300);
-}
-
 /** Deletes repeated identity history, then compacts each table that lost rows. */
 export async function pruneIdentityHistory(database: Database = db): Promise<IdentityPruneResult[]> {
   const results: IdentityPruneResult[] = [];
-  for (const { table, trigger, statement } of IDENTITY_PRUNE_STATEMENTS) {
+  for (const { table, guard, statement } of IDENTITY_PRUNE_STATEMENTS) {
     const result: IdentityPruneResult = { table, deleted: 0, vacuumed: false };
     try {
       result.deleted = await database.transaction(async (tx) => {
-        await tx.execute(sql.raw(`ALTER TABLE ${table} DISABLE TRIGGER ${trigger}`));
+        const guarded = (await tx.execute(sql`
+          SELECT 1 FROM pg_trigger
+          WHERE tgrelid = to_regclass(${table}) AND tgname = ${guard} AND tgenabled <> 'D'`)).rows.length > 0;
+        if (guarded) await tx.execute(sql.raw(`ALTER TABLE ${table} DISABLE TRIGGER ${guard}`));
         const outcome = await tx.execute(statement) as { rowCount?: number | null };
-        await tx.execute(sql.raw(`ALTER TABLE ${table} ENABLE TRIGGER ${trigger}`));
+        if (guarded) await tx.execute(sql.raw(`ALTER TABLE ${table} ENABLE TRIGGER ${guard}`));
         return outcome.rowCount ?? 0;
       });
       if (result.deleted > 0) {
@@ -118,7 +108,9 @@ export async function pruneIdentityHistory(database: Database = db): Promise<Ide
         result.vacuumed = true;
       }
     } catch (error) {
-      result.error = describeDatabaseError(error);
+      // Drizzle wraps the database's error in "Failed query: <sql>"; report the database's own message.
+      const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+      result.error = cause instanceof Error ? cause.message.slice(0, 300) : String(cause);
       logger.error({ error, table }, "Identity history cleanup failed for a table");
     }
     results.push(result);
@@ -135,7 +127,7 @@ export function startIdentityPrune() {
   const run = { status: "running" as "running" | "done", startedAt: new Date().toISOString(), completedAt: null as string | null, results: [] as IdentityPruneResult[] };
   latest = run;
   void pruneIdentityHistory().then((results) => { run.results = results; })
-    .catch((error) => { run.results = [{ table: "all", deleted: 0, vacuumed: false, error: describeDatabaseError(error) }]; })
+    .catch((error) => { run.results = [{ table: "all", deleted: 0, vacuumed: false, error: String(error) }]; })
     .finally(() => { run.status = "done"; run.completedAt = new Date().toISOString(); });
   return true;
 }

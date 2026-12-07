@@ -113,8 +113,10 @@ function Cover({ value }: { value: Ats }) {
   return <Mark ok={value === 'win'} />;
 }
 
-/** The 4+ point opener gap, tracked live: the one rule that held up in back-testing, graded at three numbers. */
+/** The 4+ point opener gap, tracked live and graded at three numbers. Its back-test edge came from knowing the actual starting QB (research/game-model/README.md). */
 const signedLine = (line: number) => (line > 0 ? `+${line}` : line === 0 ? 'PK' : `${line}`);
+/** 0.524 -> "52.4%", 0.5 -> "50%". */
+const ratePct = (rate: number) => `${(rate * 100).toFixed(1).replace(/\.0$/, '')}%`;
 
 /** Early-line spread picks (testing): 4+ points off Monday morning's line, graded at that line. */
 function EarlyLineSection({ early }: { early: ConsumerEarlyLinePicks }) {
@@ -125,13 +127,14 @@ function EarlyLineSection({ early }: { early: ConsumerEarlyLinePicks }) {
   return <section className="gl-section" id="early-line" aria-labelledby="early-line-head">
     <div className="gl-section-head"><h2 id="early-line-head">Early-line picks <span className="gl-pill small">Testing</span></h2>
       <p>Posted Monday morning when our number is {early.gap}+ points off the line, graded at that line</p></div>
-    {early.stopped && <p className="gl-note gl-paused"><b>Stopped.</b> The first {early.stopAfter} picks won under {Math.round(early.stopRate * 100)}%, so we stopped making new ones, as we said we would before the first pick.</p>}
+    {early.stopped && <p className="gl-note gl-paused"><b>Stopped.</b> The first {early.stopAfter} picks won under {ratePct(early.stopRate)}, so we stopped making new ones, as the rule says.</p>}
     <div className="gl-record-grid">
       <div className="gl-card gl-record-card"><span className="gl-label">Record at the posted line</span><b>{recordText(early.record)}</b><p>{coverRate(early.record)}. Break-even at -110 is 52.4%.</p></div>
       <div className="gl-card gl-record-card"><span className="gl-label">Beat the closing line</span><b>{clvGames ? `${early.beatClose}/${clvGames}` : '—'}</b><p>How often the line moved toward our pick after we posted. The fastest honest sign of an edge, and still too few picks to judge.</p></div>
       <div className="gl-card gl-record-card"><span className="gl-label">In testing</span><b>Unproven</b><p>4+ point gaps went 62% in 2023–24 and 70% in 2025 at the opening line, but the rule came out of a search of thousands of filters, the test knew who actually started at quarterback, and it went 1–7 in 2026 through week 3. Treat it as a lead we are checking, not an expected win rate.</p></div>
     </div>
-    <p className="gl-note">The rule, set before the first pick: our first projection after Monday 8 AM ET, compared with the DraftKings or FanDuel line captured closest to it. A pick needs a gap of {early.gap}+ points, and it&apos;s graded at that number, not the opener or the close. If the first {early.stopAfter} graded picks win under {Math.round(early.stopRate * 100)}%, we stop. Expect one to three a week.</p>
+    <p className="gl-note">The rule, set before the first pick: our first projection after Monday 8 AM ET, compared with the DraftKings or FanDuel line captured closest to it. A pick needs a gap of {early.gap}+ points, and it&apos;s graded at that number, not the opener or the close. If the first {early.stopAfter} graded picks win under {ratePct(early.stopRate)}, we stop. Expect one to three a week.</p>
+    <p className="gl-note">Two changes on December 3, 2026, both stricter, made before the {early.stopAfter}th graded pick. The stop line went from 50% to 52.4%, break-even at −110: we found that the back-test this rule came from knew who actually started at quarterback, and without that it broke even, so we expect these picks to break even at best. And from December 7, a pick is graded at the latest line captured at or before it posted (or the first one after, if there was none), so a line seen after posting can&apos;t set it. Earlier picks keep the rule they were posted under.</p>
     {picks.length > 0 ? <div className="gl-card gl-table-wrap">
       <table className="gl-table gl-watch-table">
         <thead><tr><th scope="col">Game</th><th scope="col">Pick<small>posted</small></th><th scope="col">Ours</th><th scope="col">Now<small>or the close</small></th><th scope="col">Result</th></tr></thead>
@@ -189,8 +192,9 @@ function WatchListSection({ watch, topic }: { watch: ConsumerWatchList; topic: s
   return <section className="gl-section" id="watch-list" aria-labelledby="watch-list-head">
     <div className="gl-section-head"><h2 id="watch-list-head">Watch list</h2><p>Games where our line is {watch.threshold}+ points off the opening line</p></div>
     <div className="gl-replay-banner">
-      <b>Tracked, not a pick.</b> From 2021 through week 3 of 2026, our side of these games covered the opening line 58.8% of the time,
-      but only 53.7% against the closing line, and 2022 was a losing season (46%). So we list them as they happen and grade each one at three
+      <b>Tracked, not a pick.</b> Our first back-test had our side of these games covering the opening line 58.8% of the time (2021 through
+      week 3 of 2026), but that test knew who actually started at quarterback, which the opener couldn&apos;t. Rerun with only the starter known
+      on Monday, the same rule went 157-157 (50%) at the opener over 2021-2026. So we list them as they happen and grade each one at three
       numbers: the opener, the line when our projection went up (the one you could actually bet), and the close.
     </div>
     <div className="gl-record-grid gl-four">

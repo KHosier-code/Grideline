@@ -42,10 +42,23 @@ if blank:
 
 # Availability: active roster for this week, then this week's injury report if it exists.
 rosters = pd.read_parquet(f"{DATA}/rosters_{season}.parquet")
-active = rosters[(rosters.week == week) & (rosters.status == "ACT")].gsis_id
+active_rows = rosters[(rosters.week == week) & (rosters.status == "ACT")]
+active = active_rows.gsis_id
 if len(active):
     upcoming = upcoming[upcoming.player_id.isin(set(active))]
 injuries = pd.read_parquet(f"{DATA}/injuries_{season}.parquet")
+# Players back from two or more missed games (build_dataset.upcoming_rows) need
+# this week's roster to list them active for the same team (without a roster for
+# the week they're left off; they may still be hurt), and an Out or Doubtful
+# listing after their last game, so the absence was an injury, not a benching:
+# a benched regular would otherwise be ranked on usage he no longer gets.
+if "returning" in upcoming.columns:
+    on_team = set(zip(active_rows.gsis_id, active_rows.team))
+    hurt = injuries[injuries.report_status.isin(["Out", "Doubtful"])].groupby("gsis_id").week.max()
+    back = (upcoming.returning.fillna(0) == 1).to_numpy()
+    ok = np.array([(p, t) in on_team and hurt.get(p, -1) > last
+                   for p, t, last in zip(upcoming.player_id, upcoming.team, upcoming.last_week.fillna(99))], dtype=bool)
+    upcoming = upcoming[~back | ok]
 this_week = injuries[injuries.week == week][["gsis_id", "report_status"]]
 if len(this_week):
     status = dict(zip(this_week.gsis_id, this_week.report_status))

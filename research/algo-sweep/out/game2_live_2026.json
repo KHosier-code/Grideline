@@ -1,0 +1,1412 @@
+{
+ "early": {
+  "posted": {
+   "total": {
+    "w": 10,
+    "l": 9,
+    "p": 1,
+    "pct": 0.526
+   },
+   "atClose": {
+    "w": 11,
+    "l": 9,
+    "p": 0,
+    "pct": 0.55
+   },
+   "clv": {
+    "toward": 8,
+    "away": 6,
+    "same": 6,
+    "avg": 0.7
+   },
+   "byWeek": {
+    "7": {
+     "w": 1,
+     "l": 2,
+     "p": 0,
+     "pct": 0.333,
+     "clvAvg": 1.83
+    },
+    "8": {
+     "w": 2,
+     "l": 1,
+     "p": 0,
+     "pct": 0.667,
+     "clvAvg": 0.67
+    },
+    "9": {
+     "w": 1,
+     "l": 2,
+     "p": 0,
+     "pct": 0.333,
+     "clvAvg": 1.0
+    },
+    "10": {
+     "w": 1,
+     "l": 0,
+     "p": 0,
+     "pct": 1.0,
+     "clvAvg": -0.5
+    },
+    "11": {
+     "w": 2,
+     "l": 0,
+     "p": 0,
+     "pct": 1.0,
+     "clvAvg": 0.75
+    },
+    "12": {
+     "w": 3,
+     "l": 4,
+     "p": 1,
+     "pct": 0.429,
+     "clvAvg": 0.31
+    }
+   },
+   "games": [
+    {
+     "gameId": "401873012",
+     "nfl_id": "2026_07_CIN_BAL",
+     "week": 7,
+     "posted": "2026-10-19 13:26:02.645544+00:00",
+     "matchup": "CIN@BAL",
+     "pred": -1.61,
+     "line": 3.0,
+     "gap": 4.6,
+     "side": "away",
+     "close": -3.0,
+     "clv": 6.0,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873019",
+     "nfl_id": "2026_07_DEN_ARI",
+     "week": 7,
+     "posted": "2026-10-19 13:26:02.645544+00:00",
+     "matchup": "DEN@ARI",
+     "pred": 0.23,
+     "line": -4.5,
+     "gap": 4.7,
+     "side": "home",
+     "close": -4.5,
+     "clv": 0.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873022",
+     "nfl_id": "2026_07_KC_SEA",
+     "week": 7,
+     "posted": "2026-10-19 13:26:02.645544+00:00",
+     "matchup": "KC@SEA",
+     "pred": -3.2,
+     "line": 2.5,
+     "gap": 5.7,
+     "side": "away",
+     "close": 3.0,
+     "clv": -0.5,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873026",
+     "nfl_id": "2026_08_BAL_BUF",
+     "week": 8,
+     "posted": "2026-10-26 15:06:29.291193+00:00",
+     "matchup": "BAL@BUF",
+     "pred": 8.0,
+     "line": 3.5,
+     "gap": 4.5,
+     "side": "home",
+     "close": 3.0,
+     "clv": -0.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873029",
+     "nfl_id": "2026_08_LV_NYJ",
+     "week": 8,
+     "posted": "2026-10-26 15:06:29.291193+00:00",
+     "matchup": "LV@NYJ",
+     "pred": 4.77,
+     "line": -1.5,
+     "gap": 6.3,
+     "side": "home",
+     "close": 1.5,
+     "clv": 3.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873032",
+     "nfl_id": "2026_08_LAC_LA",
+     "week": 8,
+     "posted": "2026-10-26 15:06:29.291193+00:00",
+     "matchup": "LAC@LA",
+     "pred": 11.64,
+     "line": 7.0,
+     "gap": 4.6,
+     "side": "home",
+     "close": 6.5,
+     "clv": -0.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873038",
+     "nfl_id": "2026_09_CIN_ATL",
+     "week": 9,
+     "posted": "2026-11-02 13:52:16.559756+00:00",
+     "matchup": "CIN@ATL",
+     "pred": -7.37,
+     "line": -3.0,
+     "gap": 4.4,
+     "side": "away",
+     "close": -3.0,
+     "clv": -0.0,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873041",
+     "nfl_id": "2026_09_DEN_CAR",
+     "week": 9,
+     "posted": "2026-11-02 13:52:16.559756+00:00",
+     "matchup": "DEN@CAR",
+     "pred": 1.13,
+     "line": -3.0,
+     "gap": 4.1,
+     "side": "home",
+     "close": -3.0,
+     "clv": 0.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873048",
+     "nfl_id": "2026_09_ARI_SEA",
+     "week": 9,
+     "posted": "2026-11-02 13:52:16.559756+00:00",
+     "matchup": "ARI@SEA",
+     "pred": 6.23,
+     "line": 11.5,
+     "gap": 5.3,
+     "side": "away",
+     "close": 8.5,
+     "clv": 3.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873058",
+     "nfl_id": "2026_10_KC_ATL",
+     "week": 10,
+     "posted": "2026-11-09 22:43:48.170440+00:00",
+     "matchup": "KC@ATL",
+     "pred": -7.56,
+     "line": -3.5,
+     "gap": 4.1,
+     "side": "away",
+     "close": -3.0,
+     "clv": -0.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873074",
+     "nfl_id": "2026_11_NYJ_LAC",
+     "week": 11,
+     "posted": "2026-11-16 22:31:46.858451+00:00",
+     "matchup": "NYJ@LAC",
+     "pred": -3.66,
+     "line": 3.0,
+     "gap": 6.7,
+     "side": "away",
+     "close": 3.0,
+     "clv": -0.0,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873077",
+     "nfl_id": "2026_11_MIN_SF",
+     "week": 11,
+     "posted": "2026-11-16 22:31:46.858451+00:00",
+     "matchup": "MIN@SF",
+     "pred": 9.36,
+     "line": 3.0,
+     "gap": 6.4,
+     "side": "home",
+     "close": 4.5,
+     "clv": 1.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873079",
+     "nfl_id": "2026_12_GB_LA",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "GB@LA",
+     "pred": 10.26,
+     "line": 2.5,
+     "gap": 7.8,
+     "side": "home",
+     "close": 2.5,
+     "clv": 0.0,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873080",
+     "nfl_id": "2026_12_PHI_DAL",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "PHI@DAL",
+     "pred": 13.51,
+     "line": 8.5,
+     "gap": 5.0,
+     "side": "home",
+     "close": 8.5,
+     "clv": 0.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873081",
+     "nfl_id": "2026_12_CHI_DET",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "CHI@DET",
+     "pred": 5.24,
+     "line": -2.5,
+     "gap": 7.7,
+     "side": "home",
+     "close": -1.5,
+     "clv": 1.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873083",
+     "nfl_id": "2026_12_DEN_PIT",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "DEN@PIT",
+     "pred": 1.17,
+     "line": -3.0,
+     "gap": 4.2,
+     "side": "home",
+     "close": -4.5,
+     "clv": -1.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873086",
+     "nfl_id": "2026_12_LV_CLE",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "LV@CLE",
+     "pred": 9.84,
+     "line": 4.5,
+     "gap": 5.3,
+     "side": "home",
+     "close": 6.5,
+     "clv": 2.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873091",
+     "nfl_id": "2026_12_SEA_SF",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "SEA@SF",
+     "pred": 8.23,
+     "line": 3.0,
+     "gap": 5.2,
+     "side": "home",
+     "close": -1.5,
+     "clv": -4.5,
+     "result": "push",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873092",
+     "nfl_id": "2026_12_WAS_ARI",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "WAS@ARI",
+     "pred": -1.42,
+     "line": -7.0,
+     "gap": 5.6,
+     "side": "home",
+     "close": -6.0,
+     "clv": 1.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873093",
+     "nfl_id": "2026_12_NE_LAC",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "NE@LAC",
+     "pred": -8.06,
+     "line": 1.5,
+     "gap": 9.6,
+     "side": "away",
+     "close": -3.0,
+     "clv": 4.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873095",
+     "nfl_id": "2026_13_SF_NYG",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "SF@NYG",
+     "pred": -1.95,
+     "line": -6.0,
+     "gap": 4.0,
+     "side": "home",
+     "close": -6.5,
+     "clv": -0.5,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873096",
+     "nfl_id": "2026_13_KC_LA",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "KC@LA",
+     "pred": 3.29,
+     "line": -2.5,
+     "gap": 5.8,
+     "side": "home",
+     "close": -1.5,
+     "clv": 1.0,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873098",
+     "nfl_id": "2026_13_DET_ATL",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "DET@ATL",
+     "pred": -9.55,
+     "line": -5.5,
+     "gap": 4.1,
+     "side": "away",
+     "close": -5.5,
+     "clv": -0.0,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873099",
+     "nfl_id": "2026_13_GB_NO",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "GB@NO",
+     "pred": -2.45,
+     "line": -7.0,
+     "gap": 4.6,
+     "side": "home",
+     "close": -5.5,
+     "clv": 1.5,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873100",
+     "nfl_id": "2026_13_JAX_CHI",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "JAX@CHI",
+     "pred": -2.37,
+     "line": 3.5,
+     "gap": 5.9,
+     "side": "away",
+     "close": 3.0,
+     "clv": 0.5,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873106",
+     "nfl_id": "2026_13_CAR_MIN",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "CAR@MIN",
+     "pred": 1.81,
+     "line": 6.5,
+     "gap": 4.7,
+     "side": "away",
+     "close": 7.0,
+     "clv": -0.5,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873108",
+     "nfl_id": "2026_13_DAL_SEA",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "DAL@SEA",
+     "pred": -3.01,
+     "line": 6.5,
+     "gap": 9.5,
+     "side": "away",
+     "close": 6.5,
+     "clv": -0.0,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    }
+   ],
+   "allGames": {
+    "gap>=0": {
+     "w": 39,
+     "l": 44,
+     "p": 4,
+     "pct": 0.47,
+     "clvToward": 33,
+     "clvAway": 24
+    },
+    "gap>=1": {
+     "w": 30,
+     "l": 27,
+     "p": 4,
+     "pct": 0.526,
+     "clvToward": 24,
+     "clvAway": 17
+    },
+    "gap>=2": {
+     "w": 23,
+     "l": 16,
+     "p": 3,
+     "pct": 0.59,
+     "clvToward": 18,
+     "clvAway": 12
+    },
+    "gap>=3": {
+     "w": 17,
+     "l": 13,
+     "p": 2,
+     "pct": 0.567,
+     "clvToward": 14,
+     "clvAway": 10
+    },
+    "gap>=4": {
+     "w": 10,
+     "l": 9,
+     "p": 1,
+     "pct": 0.526,
+     "clvToward": 8,
+     "clvAway": 6
+    },
+    "gap>=5": {
+     "w": 4,
+     "l": 7,
+     "p": 1,
+     "pct": 0.364,
+     "clvToward": 7,
+     "clvAway": 2
+    }
+   }
+  },
+  "open": {
+   "total": {
+    "w": 9,
+    "l": 7,
+    "p": 1,
+    "pct": 0.562
+   },
+   "atClose": {
+    "w": 10,
+    "l": 7,
+    "p": 0,
+    "pct": 0.588
+   },
+   "clv": {
+    "toward": 7,
+    "away": 5,
+    "same": 5,
+    "avg": 0.59
+   },
+   "byWeek": {
+    "7": {
+     "w": 1,
+     "l": 2,
+     "p": 0,
+     "pct": 0.333,
+     "clvAvg": 1.67
+    },
+    "8": {
+     "w": 1,
+     "l": 0,
+     "p": 0,
+     "pct": 1.0,
+     "clvAvg": -0.5
+    },
+    "9": {
+     "w": 2,
+     "l": 2,
+     "p": 0,
+     "pct": 0.5,
+     "clvAvg": 0.88
+    },
+    "10": {
+     "w": 1,
+     "l": 0,
+     "p": 0,
+     "pct": 1.0,
+     "clvAvg": -0.5
+    },
+    "11": {
+     "w": 2,
+     "l": 0,
+     "p": 0,
+     "pct": 1.0,
+     "clvAvg": 0.75
+    },
+    "12": {
+     "w": 2,
+     "l": 3,
+     "p": 1,
+     "pct": 0.4,
+     "clvAvg": 0.17
+    }
+   },
+   "games": [
+    {
+     "gameId": "401873012",
+     "nfl_id": "2026_07_CIN_BAL",
+     "week": 7,
+     "posted": "2026-10-19 13:26:02.645544+00:00",
+     "matchup": "CIN@BAL",
+     "pred": -1.61,
+     "line": 2.5,
+     "gap": 4.1,
+     "side": "away",
+     "close": -3.0,
+     "clv": 5.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873019",
+     "nfl_id": "2026_07_DEN_ARI",
+     "week": 7,
+     "posted": "2026-10-19 13:26:02.645544+00:00",
+     "matchup": "DEN@ARI",
+     "pred": 0.23,
+     "line": -4.5,
+     "gap": 4.7,
+     "side": "home",
+     "close": -4.5,
+     "clv": 0.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873022",
+     "nfl_id": "2026_07_KC_SEA",
+     "week": 7,
+     "posted": "2026-10-19 13:26:02.645544+00:00",
+     "matchup": "KC@SEA",
+     "pred": -3.2,
+     "line": 2.5,
+     "gap": 5.7,
+     "side": "away",
+     "close": 3.0,
+     "clv": -0.5,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873026",
+     "nfl_id": "2026_08_BAL_BUF",
+     "week": 8,
+     "posted": "2026-10-26 15:06:29.291193+00:00",
+     "matchup": "BAL@BUF",
+     "pred": 8.0,
+     "line": 3.5,
+     "gap": 4.5,
+     "side": "home",
+     "close": 3.0,
+     "clv": -0.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873038",
+     "nfl_id": "2026_09_CIN_ATL",
+     "week": 9,
+     "posted": "2026-11-02 13:52:16.559756+00:00",
+     "matchup": "CIN@ATL",
+     "pred": -7.37,
+     "line": -3.0,
+     "gap": 4.4,
+     "side": "away",
+     "close": -3.0,
+     "clv": -0.0,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873041",
+     "nfl_id": "2026_09_DEN_CAR",
+     "week": 9,
+     "posted": "2026-11-02 13:52:16.559756+00:00",
+     "matchup": "DEN@CAR",
+     "pred": 1.13,
+     "line": -3.0,
+     "gap": 4.1,
+     "side": "home",
+     "close": -3.0,
+     "clv": 0.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873046",
+     "nfl_id": "2026_09_HOU_LAC",
+     "week": 9,
+     "posted": "2026-11-02 13:52:16.559756+00:00",
+     "matchup": "HOU@LAC",
+     "pred": -8.97,
+     "line": -4.5,
+     "gap": 4.5,
+     "side": "away",
+     "close": -5.5,
+     "clv": 1.0,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873048",
+     "nfl_id": "2026_09_ARI_SEA",
+     "week": 9,
+     "posted": "2026-11-02 13:52:16.559756+00:00",
+     "matchup": "ARI@SEA",
+     "pred": 6.23,
+     "line": 11.0,
+     "gap": 4.8,
+     "side": "away",
+     "close": 8.5,
+     "clv": 2.5,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873058",
+     "nfl_id": "2026_10_KC_ATL",
+     "week": 10,
+     "posted": "2026-11-09 22:43:48.170440+00:00",
+     "matchup": "KC@ATL",
+     "pred": -7.56,
+     "line": -3.5,
+     "gap": 4.1,
+     "side": "away",
+     "close": -3.0,
+     "clv": -0.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873074",
+     "nfl_id": "2026_11_NYJ_LAC",
+     "week": 11,
+     "posted": "2026-11-16 22:31:46.858451+00:00",
+     "matchup": "NYJ@LAC",
+     "pred": -3.66,
+     "line": 3.0,
+     "gap": 6.7,
+     "side": "away",
+     "close": 3.0,
+     "clv": -0.0,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873077",
+     "nfl_id": "2026_11_MIN_SF",
+     "week": 11,
+     "posted": "2026-11-16 22:31:46.858451+00:00",
+     "matchup": "MIN@SF",
+     "pred": 9.36,
+     "line": 3.0,
+     "gap": 6.4,
+     "side": "home",
+     "close": 4.5,
+     "clv": 1.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873080",
+     "nfl_id": "2026_12_PHI_DAL",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "PHI@DAL",
+     "pred": 13.51,
+     "line": 8.5,
+     "gap": 5.0,
+     "side": "home",
+     "close": 8.5,
+     "clv": 0.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873081",
+     "nfl_id": "2026_12_CHI_DET",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "CHI@DET",
+     "pred": 5.24,
+     "line": -2.5,
+     "gap": 7.7,
+     "side": "home",
+     "close": -1.5,
+     "clv": 1.0,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873083",
+     "nfl_id": "2026_12_DEN_PIT",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "DEN@PIT",
+     "pred": 1.17,
+     "line": -3.0,
+     "gap": 4.2,
+     "side": "home",
+     "close": -4.5,
+     "clv": -1.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873091",
+     "nfl_id": "2026_12_SEA_SF",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "SEA@SF",
+     "pred": 8.23,
+     "line": 3.0,
+     "gap": 5.2,
+     "side": "home",
+     "close": -1.5,
+     "clv": -4.5,
+     "result": "push",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873092",
+     "nfl_id": "2026_12_WAS_ARI",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "WAS@ARI",
+     "pred": -1.42,
+     "line": -7.5,
+     "gap": 6.1,
+     "side": "home",
+     "close": -6.0,
+     "clv": 1.5,
+     "result": "loss",
+     "result_close": "loss",
+     "pick": true
+    },
+    {
+     "gameId": "401873093",
+     "nfl_id": "2026_12_NE_LAC",
+     "week": 12,
+     "posted": "2026-11-24 00:01:48.698065+00:00",
+     "matchup": "NE@LAC",
+     "pred": -8.06,
+     "line": 1.5,
+     "gap": 9.6,
+     "side": "away",
+     "close": -3.0,
+     "clv": 4.5,
+     "result": "win",
+     "result_close": "win",
+     "pick": true
+    },
+    {
+     "gameId": "401873095",
+     "nfl_id": "2026_13_SF_NYG",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "SF@NYG",
+     "pred": -1.95,
+     "line": -6.0,
+     "gap": 4.0,
+     "side": "home",
+     "close": -6.5,
+     "clv": -0.5,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873098",
+     "nfl_id": "2026_13_DET_ATL",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "DET@ATL",
+     "pred": -9.55,
+     "line": -5.5,
+     "gap": 4.1,
+     "side": "away",
+     "close": -5.5,
+     "clv": -0.0,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873099",
+     "nfl_id": "2026_13_GB_NO",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "GB@NO",
+     "pred": -2.45,
+     "line": -7.0,
+     "gap": 4.6,
+     "side": "home",
+     "close": -5.5,
+     "clv": 1.5,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873100",
+     "nfl_id": "2026_13_JAX_CHI",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "JAX@CHI",
+     "pred": -2.37,
+     "line": 3.5,
+     "gap": 5.9,
+     "side": "away",
+     "close": 3.0,
+     "clv": 0.5,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873106",
+     "nfl_id": "2026_13_CAR_MIN",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "CAR@MIN",
+     "pred": 1.81,
+     "line": 6.5,
+     "gap": 4.7,
+     "side": "away",
+     "close": 7.0,
+     "clv": -0.5,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    },
+    {
+     "gameId": "401873108",
+     "nfl_id": "2026_13_DAL_SEA",
+     "week": 13,
+     "posted": "2026-12-01 00:02:15.823155+00:00",
+     "matchup": "DAL@SEA",
+     "pred": -3.01,
+     "line": 6.5,
+     "gap": 9.5,
+     "side": "away",
+     "close": 6.5,
+     "clv": -0.0,
+     "result": NaN,
+     "result_close": NaN,
+     "pick": true
+    }
+   ],
+   "allGames": {
+    "gap>=0": {
+     "w": 33,
+     "l": 40,
+     "p": 4,
+     "pct": 0.452,
+     "clvToward": 27,
+     "clvAway": 19
+    },
+    "gap>=1": {
+     "w": 24,
+     "l": 27,
+     "p": 4,
+     "pct": 0.471,
+     "clvToward": 19,
+     "clvAway": 13
+    },
+    "gap>=2": {
+     "w": 20,
+     "l": 14,
+     "p": 3,
+     "pct": 0.588,
+     "clvToward": 14,
+     "clvAway": 10
+    },
+    "gap>=3": {
+     "w": 13,
+     "l": 11,
+     "p": 2,
+     "pct": 0.542,
+     "clvToward": 12,
+     "clvAway": 7
+    },
+    "gap>=4": {
+     "w": 9,
+     "l": 7,
+     "p": 1,
+     "pct": 0.562,
+     "clvToward": 7,
+     "clvAway": 5
+    },
+    "gap>=5": {
+     "w": 3,
+     "l": 4,
+     "p": 1,
+     "pct": 0.429,
+     "clvToward": 4,
+     "clvAway": 2
+    }
+   }
+  }
+ },
+ "leans": {
+  "posted": {
+   "gap>=0": {
+    "w": 63,
+    "l": 62,
+    "p": 4,
+    "pct": 0.504
+   },
+   "gap>=1.5": {
+    "w": 33,
+    "l": 36,
+    "p": 1,
+    "pct": 0.478
+   },
+   "gap>=4": {
+    "w": 13,
+    "l": 9,
+    "p": 0,
+    "pct": 0.591
+   },
+   "byWeek": {
+    "4": {
+     "w": 8,
+     "l": 4,
+     "p": 2,
+     "pct": 0.667
+    },
+    "5": {
+     "w": 6,
+     "l": 8,
+     "p": 1,
+     "pct": 0.429
+    },
+    "6": {
+     "w": 7,
+     "l": 7,
+     "p": 0,
+     "pct": 0.5
+    },
+    "7": {
+     "w": 3,
+     "l": 11,
+     "p": 0,
+     "pct": 0.214
+    },
+    "8": {
+     "w": 9,
+     "l": 5,
+     "p": 0,
+     "pct": 0.643
+    },
+    "9": {
+     "w": 8,
+     "l": 7,
+     "p": 0,
+     "pct": 0.533
+    },
+    "10": {
+     "w": 6,
+     "l": 8,
+     "p": 0,
+     "pct": 0.429
+    },
+    "11": {
+     "w": 7,
+     "l": 6,
+     "p": 0,
+     "pct": 0.538
+    },
+    "12": {
+     "w": 9,
+     "l": 6,
+     "p": 1,
+     "pct": 0.6
+    }
+   },
+   "byWeek1.5": {
+    "4": {
+     "w": 5,
+     "l": 1,
+     "p": 0,
+     "pct": 0.833
+    },
+    "5": {
+     "w": 1,
+     "l": 7,
+     "p": 0,
+     "pct": 0.125
+    },
+    "6": {
+     "w": 5,
+     "l": 6,
+     "p": 0,
+     "pct": 0.455
+    },
+    "7": {
+     "w": 2,
+     "l": 7,
+     "p": 0,
+     "pct": 0.222
+    },
+    "8": {
+     "w": 5,
+     "l": 2,
+     "p": 0,
+     "pct": 0.714
+    },
+    "9": {
+     "w": 5,
+     "l": 4,
+     "p": 0,
+     "pct": 0.556
+    },
+    "10": {
+     "w": 1,
+     "l": 2,
+     "p": 0,
+     "pct": 0.333
+    },
+    "11": {
+     "w": 5,
+     "l": 2,
+     "p": 0,
+     "pct": 0.714
+    },
+    "12": {
+     "w": 4,
+     "l": 5,
+     "p": 1,
+     "pct": 0.444
+    }
+   },
+   "clv": {
+    "toward": 11,
+    "away": 10,
+    "same": 108
+   }
+  },
+  "close": {
+   "gap>=0": {
+    "w": 61,
+    "l": 63,
+    "p": 4,
+    "pct": 0.492
+   },
+   "gap>=1.5": {
+    "w": 35,
+    "l": 36,
+    "p": 1,
+    "pct": 0.493
+   },
+   "gap>=4": {
+    "w": 13,
+    "l": 11,
+    "p": 0,
+    "pct": 0.542
+   },
+   "byWeek": {
+    "4": {
+     "w": 8,
+     "l": 4,
+     "p": 2,
+     "pct": 0.667
+    },
+    "5": {
+     "w": 6,
+     "l": 8,
+     "p": 1,
+     "pct": 0.429
+    },
+    "6": {
+     "w": 7,
+     "l": 7,
+     "p": 0,
+     "pct": 0.5
+    },
+    "7": {
+     "w": 3,
+     "l": 11,
+     "p": 0,
+     "pct": 0.214
+    },
+    "8": {
+     "w": 9,
+     "l": 5,
+     "p": 0,
+     "pct": 0.643
+    },
+    "9": {
+     "w": 8,
+     "l": 7,
+     "p": 0,
+     "pct": 0.533
+    },
+    "10": {
+     "w": 5,
+     "l": 9,
+     "p": 0,
+     "pct": 0.357
+    },
+    "11": {
+     "w": 7,
+     "l": 6,
+     "p": 0,
+     "pct": 0.538
+    },
+    "12": {
+     "w": 8,
+     "l": 6,
+     "p": 1,
+     "pct": 0.571
+    }
+   },
+   "byWeek1.5": {
+    "4": {
+     "w": 5,
+     "l": 1,
+     "p": 0,
+     "pct": 0.833
+    },
+    "5": {
+     "w": 2,
+     "l": 7,
+     "p": 0,
+     "pct": 0.222
+    },
+    "6": {
+     "w": 5,
+     "l": 6,
+     "p": 0,
+     "pct": 0.455
+    },
+    "7": {
+     "w": 1,
+     "l": 6,
+     "p": 0,
+     "pct": 0.143
+    },
+    "8": {
+     "w": 5,
+     "l": 3,
+     "p": 0,
+     "pct": 0.625
+    },
+    "9": {
+     "w": 6,
+     "l": 4,
+     "p": 0,
+     "pct": 0.6
+    },
+    "10": {
+     "w": 2,
+     "l": 2,
+     "p": 0,
+     "pct": 0.5
+    },
+    "11": {
+     "w": 5,
+     "l": 2,
+     "p": 0,
+     "pct": 0.714
+    },
+    "12": {
+     "w": 4,
+     "l": 5,
+     "p": 1,
+     "pct": 0.444
+    }
+   }
+  }
+ },
+ "locksWeek5": {
+  "all": {
+   "w": 1,
+   "l": 7,
+   "p": 0,
+   "pct": 0.125
+  },
+  "plays": {
+   "w": 0,
+   "l": 0,
+   "p": 0,
+   "pct": null
+  },
+  "leans": {
+   "w": 1,
+   "l": 7,
+   "p": 0,
+   "pct": 0.125
+  },
+  "games": [
+   {
+    "matchup": "PHI@JAX",
+    "tier": "lean",
+    "gap": 2.8,
+    "line": 7.5,
+    "close": 7.5,
+    "clv": 0.0,
+    "result": "loss"
+   },
+   {
+    "matchup": "CLE@NYJ",
+    "tier": "lean",
+    "gap": 1.7,
+    "line": 2.5,
+    "close": 2.5,
+    "clv": -0.0,
+    "result": "loss"
+   },
+   {
+    "matchup": "HOU@TEN",
+    "tier": "lean",
+    "gap": 3.4,
+    "line": -7.0,
+    "close": -6.5,
+    "clv": 0.5,
+    "result": "loss"
+   },
+   {
+    "matchup": "IND@PIT",
+    "tier": "lean",
+    "gap": 2.5,
+    "line": 3.0,
+    "close": 3.0,
+    "clv": -0.0,
+    "result": "loss"
+   },
+   {
+    "matchup": "MIN@NO",
+    "tier": "lean",
+    "gap": 2.1,
+    "line": -2.5,
+    "close": -2.5,
+    "clv": 0.0,
+    "result": "loss"
+   },
+   {
+    "matchup": "DEN@LAC",
+    "tier": "lean",
+    "gap": 3.4,
+    "line": -3.5,
+    "close": -3.5,
+    "clv": 0.0,
+    "result": "loss"
+   },
+   {
+    "matchup": "DET@ARI",
+    "tier": "lean",
+    "gap": 3.0,
+    "line": -5.5,
+    "close": -5.5,
+    "clv": 0.0,
+    "result": "loss"
+   },
+   {
+    "matchup": "SF@SEA",
+    "tier": "lean",
+    "gap": 3.8,
+    "line": 3.0,
+    "close": 3.0,
+    "clv": -0.0,
+    "result": "win"
+   }
+  ]
+ },
+ "forecast": {
+  "games": 130,
+  "maeModel": 9.06,
+  "maeClose": 8.93,
+  "winnersModel": 0.55,
+  "winnersFav": 0.581,
+  "logLossModel": 0.6004,
+  "brierModel": 0.207,
+  "totalMaeModel": 11.12,
+  "totalMaeClose": 10.2
+ }
+}

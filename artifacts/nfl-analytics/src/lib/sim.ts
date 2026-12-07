@@ -6,6 +6,10 @@
  * against the closing line. In that backtest the betting line gave more
  * accurate win chances than Gridline's model or any blend of the two, so the
  * line is the default center and our model is shown as a second opinion.
+ *
+ * Win chances come straight from that normal curve. How the wins split by
+ * margin also weights key numbers (3, 7, 10, 14), which fits real games
+ * better (see KEY_WEIGHTS); it doesn't change who wins or cover chances.
  */
 export const MARGIN_SD = 12;
 
@@ -36,16 +40,51 @@ export function toCounts(shares: number[], total = 100) {
 export type Outcome = { side: 'home' | 'away'; label: string; min: number; max: number; count: number };
 
 /**
+ * How often each final margin comes up next to a smooth curve, by points
+ * (index = |home margin|, 0-40; bigger margins count 1). Games land on 3, 7, 10
+ * and 14 far more often than on 1, 2 or 9. Fitted on 2010-2020 closing lines
+ * (research/algo-sweep/game2_margin_dist.py); on 2021-2026 games it split the 100
+ * games by margin better than the plain normal curve. A tie counts 0: overtime
+ * settles it.
+ */
+export const KEY_WEIGHTS = [
+  0, 0.289, 0.297, 0.97, 0.37, 0.303, 0.493, 0.701, 0.33, 0.145, 0.446, 0.237, 0.172, 0.277, 0.59, 0.234, 0.357,
+  0.448, 0.398, 0.225, 0.402, 0.569, 0.286, 0.306, 0.611, 0.446, 0.414, 0.611, 0.821, 0.554, 0.574, 0.94, 0.641,
+  0.56, 0.808, 1.057, 0.561, 0.783, 1.046, 0.651, 0.693,
+];
+export const MAX_MARGIN = 90;
+
+/**
+ * Chance of each home margin from -MAX_MARGIN to MAX_MARGIN (index - MAX_MARGIN).
+ * The home team wins homeWinChance of the time, as before; within each side the
+ * margin follows the normal curve times KEY_WEIGHTS.
+ */
+export function marginChances(expectedHomeMargin: number) {
+  const raw = Array.from({ length: 2 * MAX_MARGIN + 1 }, (_, index) => {
+    const margin = index - MAX_MARGIN;
+    const z = (margin - expectedHomeMargin) / MARGIN_SD;
+    return Math.exp(-(z * z) / 2) * (KEY_WEIGHTS[Math.abs(margin)] ?? 1);
+  });
+  const home = homeWinChance(expectedHomeMargin);
+  const homeSum = raw.slice(MAX_MARGIN + 1).reduce((sum, value) => sum + value, 0);
+  const awaySum = raw.slice(0, MAX_MARGIN).reduce((sum, value) => sum + value, 0);
+  return raw.map((value, index) => (index > MAX_MARGIN ? value / homeSum * home : index < MAX_MARGIN ? value / awaySum * (1 - home) : 0));
+}
+
+/**
  * How 100 games split by winner and margin: by 15+, by 8-14 (two scores), by
  * 1-7 (one score), for each side. Counts add to 100.
  */
 export function outcomeCounts(expectedHomeMargin: number): Outcome[] {
-  const p = (x: number) => normalCdf((x - expectedHomeMargin) / MARGIN_SD); // P(home margin < x)
+  const chances = marginChances(expectedHomeMargin);
   const edges: Array<[Outcome['side'], string, number, number]> = [
     ['away', '15+', -Infinity, -14.5], ['away', '8-14', -14.5, -7.5], ['away', '1-7', -7.5, 0],
     ['home', '1-7', 0, 7.5], ['home', '8-14', 7.5, 14.5], ['home', '15+', 14.5, Infinity],
   ];
-  const shares = edges.map(([, , lo, hi]) => (hi === Infinity ? 1 : p(hi)) - (lo === -Infinity ? 0 : p(lo)));
+  const shares = edges.map(([, , lo, hi]) => chances.reduce((sum, chance, index) => {
+    const margin = index - MAX_MARGIN;
+    return margin > lo && margin < hi ? sum + chance : sum;
+  }, 0));
   const counts = toCounts(shares);
   return edges.map(([side, label, min, max], index) => ({ side, label, min, max, count: counts[index] }));
 }
@@ -65,12 +104,16 @@ export function mulberry32(seed: number) {
 /** 100 simulated home margins (whole points, no ties: overtime settles them). */
 export function simulateMargins(expectedHomeMargin: number, seed: number, games = 100) {
   const random = mulberry32(seed);
+  const chances = marginChances(expectedHomeMargin);
   const margins: number[] = [];
   while (margins.length < games) {
-    const u = Math.max(random(), 1e-12);
-    const z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
-    const margin = Math.round(expectedHomeMargin + z * MARGIN_SD);
-    margins.push(margin === 0 ? (random() < homeWinChance(expectedHomeMargin) ? 3 : -3) : margin);
+    let left = random();
+    let index = 0;
+    while (index < chances.length - 1 && left >= chances[index]) {
+      left -= chances[index];
+      index += 1;
+    }
+    margins.push(index - MAX_MARGIN);
   }
   return margins;
 }
