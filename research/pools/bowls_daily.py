@@ -22,7 +22,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 import sys
 import time
 import urllib.error
@@ -36,10 +35,6 @@ import bowl_engine as engine  # noqa: E402
 
 BOWL_MANIA = "https://gambit-api.fantasy.espn.com/apis/v1/challenges/college-football-bowl-mania-{season}?platform=chui&view=chui_default"
 SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&week=1&groups=80&limit=100&dates={season}"
-# One game's page; its pickcenter has the line when the scoreboard leaves it off.
-SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event={event}"
-# ESPN's odds feed for one game, for when its page has no pickcenter yet.
-EVENT_ODDS = "https://sports.core.api.espn.com/v2/sports/football/leagues/college-football/events/{event}/competitions/{event}/odds"
 POOL_SIZES = (10, 25, 50, 100, 250)
 SCORINGS = ("confidence", "straight")
 # Bowl Mania scoring formats: 1 straight-up (default), 2 confidence, 3 against the spread.
@@ -182,94 +177,24 @@ def crowd_shares(games, key):
     return shares
 
 
-def odds_line(odds, sides):
-    """One ESPN odds entry as {home, away, home_ml, away_ml, home_spread, provider}, or None without a price."""
-    if not odds:
-        return None
-    home_odds, away_odds = odds.get("homeTeamOdds") or {}, odds.get("awayTeamOdds") or {}
-    home_ml = as_number(((odds.get("moneyline") or {}).get("home") or {}).get("close", {}).get("odds")) \
-        or as_number(home_odds.get("moneyLine"))
-    away_ml = as_number(((odds.get("moneyline") or {}).get("away") or {}).get("close", {}).get("odds")) \
-        or as_number(away_odds.get("moneyLine"))
-    spread = as_number(odds.get("spread"))  # from the home team's side
-    if spread is not None and (home_odds.get("favorite") or away_odds.get("favorite")):
-        spread = -abs(spread) if home_odds.get("favorite") else abs(spread)
-    if not (home_ml and away_ml) and spread is None:
-        return None
-    return {"home": sides.get("home"), "away": sides.get("away"), "home_ml": home_ml, "away_ml": away_ml,
-            "home_spread": spread, "provider": (odds.get("provider") or {}).get("name")}
-
-
 def scoreboard_lines(board):
-    """Fresher lines for upcoming games from ESPN's scoreboard: {event id: line}."""
+    """Fresher lines for upcoming games from ESPN's scoreboard: {event id: {competitor id: moneyline or spread}}."""
     lines = {}
     for event in (board or {}).get("events", []):
         comp = (event.get("competitions") or [{}])[0]
-        sides = {c.get("homeAway"): c.get("team", {}).get("id") for c in comp.get("competitors", [])}
-        line = odds_line((comp.get("odds") or [None])[0], sides)
-        if line:
-            lines[str(event.get("id"))] = line
-    return lines
-
-
-def summary_line(summary):
-    """The line from one game's page: the first pickcenter entry with a price."""
-    comp = (((summary or {}).get("header") or {}).get("competitions") or [{}])[0]
-    sides = {c.get("homeAway"): str(c.get("id") or (c.get("team") or {}).get("id")) for c in comp.get("competitors", [])}
-    for odds in (summary or {}).get("pickcenter") or []:
-        line = odds_line(odds, sides)
-        if line:
-            return line
-    return None
-
-
-def team_ref_id(side):
-    """The team id at the end of an odds feed's team link (.../teams/333?...)."""
-    match = re.search(r"/teams/(\d+)", ((side or {}).get("team") or {}).get("$ref", ""))
-    return match.group(1) if match else None
-
-
-def event_odds_line(feed):
-    """The line from one game's odds feed: the first entry with a price."""
-    for odds in (feed or {}).get("items") or []:
-        sides = {"home": team_ref_id(odds.get("homeTeamOdds")), "away": team_ref_id(odds.get("awayTeamOdds"))}
-        line = odds_line(odds, sides) if all(sides.values()) else None
-        if line:
-            return line
-    return None
-
-
-def fill_missing_lines(games, fresh, fetch=None):
-    """ESPN's postseason scoreboard only prices the next few games; look the rest up one game at a time,
-    first on the game's page, then in its odds feed. fetch(kind, event) -> JSON or None; tests pass their own."""
-    pause = 0.3 if fetch is None else 0  # be gentle with ESPN
-    urls = {"summary": SUMMARY, "odds": EVENT_ODDS}
-    fetch = fetch or (lambda kind, event: fetch_json(urls[kind].format(event=event), tries=2))
-    seen = {"looked up": 0, "page": 0, "page lines": 0, "feed entries": 0, "found": 0}
-    for game in games:
-        key = str(game["id"])
-        a, b = game["teams"]
-        if key in fresh or (a["moneyline"] and b["moneyline"]) or game["status"] not in ("", "open", "pre", "scheduled"):
+        odds = (comp.get("odds") or [None])[0]
+        if not odds:
             continue
-        seen["looked up"] += 1
-        line = None
-        try:
-            page = fetch("summary", key)
-            seen["page"] += page is not None
-            seen["page lines"] += len((page or {}).get("pickcenter") or [])
-            line = summary_line(page)
-            if not line:
-                feed = fetch("odds", key)
-                seen["feed entries"] += len((feed or {}).get("items") or [])
-                line = event_odds_line(feed)
-        except Exception as error:  # one bad page shouldn't stop the rest
-            print(f"  lookup failed for {game['bowl']}: {error}")
-        if line:
-            fresh[key] = line
-            seen["found"] += 1
-        time.sleep(pause)
-    print("Game lookups: " + ", ".join(f"{k} {v}" for k, v in seen.items()))
-    return seen["found"]
+        sides = {c.get("homeAway"): c.get("team", {}).get("id") for c in comp.get("competitors", [])}
+        home_ml = as_number(((odds.get("moneyline") or {}).get("home") or {}).get("close", {}).get("odds")) \
+            or as_number((odds.get("homeTeamOdds") or {}).get("moneyLine"))
+        away_ml = as_number(((odds.get("moneyline") or {}).get("away") or {}).get("close", {}).get("odds")) \
+            or as_number((odds.get("awayTeamOdds") or {}).get("moneyLine"))
+        spread = as_number(odds.get("spread"))  # from the home team's side
+        lines[str(event.get("id"))] = {"home": sides.get("home"), "away": sides.get("away"),
+                                       "home_ml": home_ml, "away_ml": away_ml, "home_spread": spread,
+                                       "provider": (odds.get("provider") or {}).get("name")}
+    return lines
 
 
 def attach_win_chances(games, fresh):
@@ -292,6 +217,11 @@ def attach_win_chances(games, fresh):
             source = "ESPN spread"
         game["winA"], game["lineSource"] = chance, source
     return [g for g in games if g["winA"] is not None]
+
+
+def waiting_on_lines(games):
+    """Bowls with both teams set but no line yet (run after attach_win_chances), by name."""
+    return sorted(g["bowl"] for g in games if g.get("winA") is None)
 
 
 def build_payload(games, season, sims, check_sims, seed=7):
@@ -375,15 +305,10 @@ def main():
             print(f"Using ESPN's scoreboard instead: {len(games)} bowls (no pick data, so chalk sheets)")
         fresh = scoreboard_lines(board)
         print(f"Scoreboard: {len((board or {}).get('events', []))} events, {len(fresh)} with odds")
-        print(f"Game pages: lines for {fill_missing_lines(games, fresh)} more bowls")
     matched = games
     games = attach_win_chances(games, fresh)
-    priced = {id(g) for g in games}
-    awaiting = sorted(g["bowl"] for g in matched if id(g) not in priced)
-    sources = {}
-    for g in games:
-        sources[g["lineSource"]] = sources.get(g["lineSource"], 0) + 1
-    print(f"Lines: {sources or 'none'}; waiting on a line: {len(awaiting)}" + (f" ({', '.join(awaiting)})" if awaiting else ""))
+    awaiting = waiting_on_lines(matched)
+    print(f"Waiting on a line: {len(awaiting)}" + (f" ({', '.join(awaiting)})" if awaiting else ""))
     if not games:
         print("No bowls with both teams and a line yet; nothing to publish.")
         return
