@@ -53,6 +53,42 @@ class DailyJobTest(unittest.TestCase):
         self.assertIsNone(sheet["win"])
         self.assertEqual(sorted(sheet["points"]), [1, 2, 3])
 
+    def test_game_pages_fill_lines_the_scoreboard_leaves_off(self):
+        games = daily.games_from_scoreboard(BOARD)[:2]
+        games[1]["id"] = "9"  # not priced on the scoreboard
+        fresh = daily.scoreboard_lines(BOARD)
+        fresh.pop("9", None)
+        pages = {"9": {
+            "header": {"competitions": [{"competitors": [{"id": "Utah", "homeAway": "home"}, {"id": "Iowa", "homeAway": "away"}]}]},
+            "pickcenter": [
+                {"provider": {"name": "Empty"}},
+                # ESPN gives the spread unsigned sometimes; the favorite flag says whose it is.
+                {"provider": {"name": "Book"}, "spread": 7.0, "homeTeamOdds": {"favorite": False, "moneyLine": 240},
+                 "awayTeamOdds": {"favorite": True, "moneyLine": -300}}]}}
+        asked = []
+        found = daily.fill_missing_lines(games, fresh, fetch=lambda event: asked.append(event) or pages.get(event))
+        self.assertEqual((found, asked), (1, ["9"]))  # the scoreboard-priced game isn't looked up
+        self.assertEqual(fresh["9"]["home_spread"], 7.0)
+        priced = daily.attach_win_chances(games, fresh)
+        self.assertEqual(len(priced), 2)
+        self.assertEqual(priced[1]["lineSource"], "Book")
+        self.assertTrue(0.7 < priced[1]["winA"] < 0.75)  # Iowa, listed first, is the -300 favorite
+
+    def test_a_game_page_without_a_price_leaves_the_bowl_waiting(self):
+        games = daily.games_from_scoreboard(BOARD)[:1]
+        games[0]["id"] = "9"
+        fresh = {}
+        def broken(event):
+            raise ValueError("bad page")
+        self.assertEqual(daily.fill_missing_lines(games, fresh, fetch=lambda event: {"pickcenter": []}), 0)
+        self.assertEqual(daily.fill_missing_lines(games, fresh, fetch=broken), 0)
+        self.assertEqual(daily.attach_win_chances(games, fresh), [])
+
+    def test_the_favorite_flag_sets_the_spread_sign(self):
+        line = daily.odds_line({"spread": 4.5, "homeTeamOdds": {"favorite": True}, "awayTeamOdds": {}}, {"home": "h", "away": "a"})
+        self.assertEqual(line["home_spread"], -4.5)
+        self.assertIsNone(daily.odds_line({"provider": {"name": "x"}}, {}))
+
     def test_a_game_nobody_has_picked_yet_counts_as_missing(self):
         games = [{"teams": [{"crowd": {"2": 0.7}}, {"crowd": {"2": 0.3}}]},
                  {"teams": [{"crowd": {"2": 0.0}}, {"crowd": {"2": 0.0}}]},

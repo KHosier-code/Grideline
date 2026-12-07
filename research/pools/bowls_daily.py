@@ -35,6 +35,8 @@ import bowl_engine as engine  # noqa: E402
 
 BOWL_MANIA = "https://gambit-api.fantasy.espn.com/apis/v1/challenges/college-football-bowl-mania-{season}?platform=chui&view=chui_default"
 SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&week=1&groups=80&limit=100&dates={season}"
+# One game's page; its pickcenter has the line when the scoreboard leaves it off.
+SUMMARY = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event={event}"
 POOL_SIZES = (10, 25, 50, 100, 250)
 SCORINGS = ("confidence", "straight")
 # Bowl Mania scoring formats: 1 straight-up (default), 2 confidence, 3 against the spread.
@@ -177,24 +179,66 @@ def crowd_shares(games, key):
     return shares
 
 
+def odds_line(odds, sides):
+    """One ESPN odds entry as {home, away, home_ml, away_ml, home_spread, provider}, or None without a price."""
+    if not odds:
+        return None
+    home_odds, away_odds = odds.get("homeTeamOdds") or {}, odds.get("awayTeamOdds") or {}
+    home_ml = as_number(((odds.get("moneyline") or {}).get("home") or {}).get("close", {}).get("odds")) \
+        or as_number(home_odds.get("moneyLine"))
+    away_ml = as_number(((odds.get("moneyline") or {}).get("away") or {}).get("close", {}).get("odds")) \
+        or as_number(away_odds.get("moneyLine"))
+    spread = as_number(odds.get("spread"))  # from the home team's side
+    if spread is not None and (home_odds.get("favorite") or away_odds.get("favorite")):
+        spread = -abs(spread) if home_odds.get("favorite") else abs(spread)
+    if not (home_ml and away_ml) and spread is None:
+        return None
+    return {"home": sides.get("home"), "away": sides.get("away"), "home_ml": home_ml, "away_ml": away_ml,
+            "home_spread": spread, "provider": (odds.get("provider") or {}).get("name")}
+
+
 def scoreboard_lines(board):
-    """Fresher lines for upcoming games from ESPN's scoreboard: {event id: {competitor id: moneyline or spread}}."""
+    """Fresher lines for upcoming games from ESPN's scoreboard: {event id: line}."""
     lines = {}
     for event in (board or {}).get("events", []):
         comp = (event.get("competitions") or [{}])[0]
-        odds = (comp.get("odds") or [None])[0]
-        if not odds:
-            continue
         sides = {c.get("homeAway"): c.get("team", {}).get("id") for c in comp.get("competitors", [])}
-        home_ml = as_number(((odds.get("moneyline") or {}).get("home") or {}).get("close", {}).get("odds")) \
-            or as_number((odds.get("homeTeamOdds") or {}).get("moneyLine"))
-        away_ml = as_number(((odds.get("moneyline") or {}).get("away") or {}).get("close", {}).get("odds")) \
-            or as_number((odds.get("awayTeamOdds") or {}).get("moneyLine"))
-        spread = as_number(odds.get("spread"))  # from the home team's side
-        lines[str(event.get("id"))] = {"home": sides.get("home"), "away": sides.get("away"),
-                                       "home_ml": home_ml, "away_ml": away_ml, "home_spread": spread,
-                                       "provider": (odds.get("provider") or {}).get("name")}
+        line = odds_line((comp.get("odds") or [None])[0], sides)
+        if line:
+            lines[str(event.get("id"))] = line
     return lines
+
+
+def summary_line(summary):
+    """The line from one game's page: the first pickcenter entry with a price."""
+    comp = (((summary or {}).get("header") or {}).get("competitions") or [{}])[0]
+    sides = {c.get("homeAway"): str(c.get("id") or (c.get("team") or {}).get("id")) for c in comp.get("competitors", [])}
+    for odds in (summary or {}).get("pickcenter") or []:
+        line = odds_line(odds, sides)
+        if line:
+            return line
+    return None
+
+
+def fill_missing_lines(games, fresh, fetch=None):
+    """ESPN's postseason scoreboard only prices the next few games; look the rest up one game at a time."""
+    pause = 0.3 if fetch is None else 0  # be gentle with ESPN; tests pass their own pages
+    fetch = fetch or (lambda event: fetch_json(SUMMARY.format(event=event), tries=2))
+    found = 0
+    for game in games:
+        key = str(game["id"])
+        a, b = game["teams"]
+        if key in fresh or (a["moneyline"] and b["moneyline"]) or game["status"] not in ("", "open", "pre", "scheduled"):
+            continue
+        try:
+            line = summary_line(fetch(key))
+        except Exception as error:  # one bad page shouldn't stop the rest
+            print(f"  no game page for {game['bowl']}: {error}")
+            line = None
+        if line:
+            fresh[key], found = line, found + 1
+        time.sleep(pause)
+    return found
 
 
 def attach_win_chances(games, fresh):
@@ -300,11 +344,20 @@ def main():
             print(f"Using ESPN's scoreboard instead: {len(games)} bowls (no pick data, so chalk sheets)")
         fresh = scoreboard_lines(board)
         print(f"Scoreboard: {len((board or {}).get('events', []))} events, {len(fresh)} with odds")
+        print(f"Game pages: lines for {fill_missing_lines(games, fresh)} more bowls")
+    matched = games
     games = attach_win_chances(games, fresh)
+    priced = {id(g) for g in games}
+    awaiting = sorted(g["bowl"] for g in matched if id(g) not in priced)
+    sources = {}
+    for g in games:
+        sources[g["lineSource"]] = sources.get(g["lineSource"], 0) + 1
+    print(f"Lines: {sources or 'none'}; waiting on a line: {len(awaiting)}" + (f" ({', '.join(awaiting)})" if awaiting else ""))
     if not games:
         print("No bowls with both teams and a line yet; nothing to publish.")
         return
     payload = build_payload(games, args.season, args.sims, args.check_sims)
+    payload["awaitingLines"] = awaiting
     crowd = ", ".join(f"{scoring} {info['available']}" for scoring, info in payload["crowd"].items())
     print(f"{len(payload['games'])} bowls, {len(payload['sheets'])} sheets, crowd data: {crowd}")
     if args.out:

@@ -32,6 +32,8 @@ export type BowlsReport = {
   crowd: Record<BowlScoring, { available: boolean; entries: number | null }>;
   games: BowlGame[];
   sheets: Record<string, BowlSheet>;
+  /** Bowls with both teams set but no betting line yet, so not on the sheet. */
+  awaitingLines?: string[];
 };
 
 export const POOL_TYPE_LABELS: Record<BowlPoolType, { label: string; hint: string }> = {

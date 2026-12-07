@@ -136,6 +136,7 @@ export default function BowlPools() {
   const mistakes = report && active ? crowdMistakes(report, active.scoring).slice(0, 5) : [];
   const score = sheetScore(rows);
   const crowd = report && active ? report.crowd[active.scoring] : null;
+  const waiting = report?.awaitingLines?.length ?? 0;
 
   return <div className="gl-page pools">
     <header className="gl-hero">
@@ -174,6 +175,7 @@ export default function BowlPools() {
           <CopyButton text={sheetText(rows, active.scoring)} onCopied={() => countEvent('bowl_sheet_copied', key ?? undefined)} />
         </div>
         <p className="pools-muted">{active.scoring === 'confidence' ? 'Most points first.' : 'In date order.'} Win chances from the betting line ({report.games.find(game => game.lineSource)?.lineSource ?? 'ESPN'}), updated {new Date(report.generatedAt).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET. &ldquo;Picked by&rdquo; is the share of ESPN Bowl Mania players who made the same pick.</p>
+        {waiting > 0 && <p className="gl-card pools-note">{waiting === 1 ? '1 more bowl isn’t' : `${waiting} more bowls aren’t`} on this sheet yet because no betting line has been posted. {waiting === 1 ? 'It’s' : 'They’re'} added as lines come in; the sheet updates twice a day.</p>}
         <ol className="pools-sheet">{rows.map(row => <SheetLine key={row.game.id} row={row} scoring={active.scoring} />)}</ol>
       </section>
 
