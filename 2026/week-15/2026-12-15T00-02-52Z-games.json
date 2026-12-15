@@ -1,0 +1,687 @@
+{
+ "season": 2026,
+ "week": 15,
+ "generatedAt": "2026-12-15T00:02:51.825767Z",
+ "modelVersion": "gridline-qb-rating-v1",
+ "evaluation": {
+  "marginMissRating": 10.04,
+  "marginMissLine": 9.71,
+  "winnersModel": 0.64,
+  "winnersFavorite": 0.666,
+  "atsRating": 0.5,
+  "totalMissRating": 10.7,
+  "totalMissLine": 10.36,
+  "testedOn": "2021-2026 seasons, each predicted by a model trained only on earlier seasons",
+  "seasons": [
+   {
+    "season": 2021,
+    "games": 285,
+    "mae_rating": 11.04,
+    "mae_market_aware": 10.78,
+    "mae_line": 10.67,
+    "winners_model": 0.613,
+    "winners_favorite": 0.623,
+    "total_miss_rating": 11.05,
+    "total_miss_line": 10.81,
+    "total_spread_rating": 4.61,
+    "ats_wins": 145,
+    "ats_losses": 136,
+    "ats_pushes": 4
+   },
+   {
+    "season": 2022,
+    "games": 284,
+    "mae_rating": 9.09,
+    "mae_market_aware": 8.82,
+    "mae_line": 8.78,
+    "winners_model": 0.649,
+    "winners_favorite": 0.663,
+    "total_miss_rating": 11.03,
+    "total_miss_line": 10.4,
+    "total_spread_rating": 3.97,
+    "ats_wins": 142,
+    "ats_losses": 132,
+    "ats_pushes": 10
+   },
+   {
+    "season": 2023,
+    "games": 285,
+    "mae_rating": 10.37,
+    "mae_market_aware": 10.03,
+    "mae_line": 9.98,
+    "winners_model": 0.628,
+    "winners_favorite": 0.674,
+    "total_miss_rating": 10.42,
+    "total_miss_line": 10.17,
+    "total_spread_rating": 4.41,
+    "ats_wins": 127,
+    "ats_losses": 144,
+    "ats_pushes": 14
+   },
+   {
+    "season": 2024,
+    "games": 285,
+    "mae_rating": 9.92,
+    "mae_market_aware": 9.68,
+    "mae_line": 9.7,
+    "winners_model": 0.712,
+    "winners_favorite": 0.705,
+    "total_miss_rating": 9.77,
+    "total_miss_line": 9.77,
+    "total_spread_rating": 4.3,
+    "ats_wins": 147,
+    "ats_losses": 134,
+    "ats_pushes": 4
+   },
+   {
+    "season": 2025,
+    "games": 285,
+    "mae_rating": 9.99,
+    "mae_market_aware": 9.69,
+    "mae_line": 9.67,
+    "winners_model": 0.623,
+    "winners_favorite": 0.658,
+    "total_miss_rating": 10.79,
+    "total_miss_line": 10.42,
+    "total_spread_rating": 3.78,
+    "ats_wins": 139,
+    "ats_losses": 145,
+    "ats_pushes": 1
+   },
+   {
+    "season": 2026,
+    "games": 207,
+    "mae_rating": 9.73,
+    "mae_market_aware": 9.46,
+    "mae_line": 9.4,
+    "winners_model": 0.607,
+    "winners_favorite": 0.675,
+    "total_miss_rating": 11.31,
+    "total_miss_line": 10.66,
+    "total_spread_rating": 3.32,
+    "ats_wins": 95,
+    "ats_losses": 105,
+    "ats_pushes": 7
+   }
+  ]
+ },
+ "games": [
+  {
+   "gameId": "401873124",
+   "nflverseGameId": "2026_15_SF_LAC",
+   "homeTeam": "LAC",
+   "awayTeam": "SF",
+   "kickoff": "2026-12-18T01:15:00Z",
+   "projectedMargin": -11.94,
+   "projectedTotal": 52.04,
+   "homeWinProbability": 0.1682,
+   "marketMargin": -11.5,
+   "marketTotal": 49.5,
+   "homeQb": {
+    "name": "Justin Herbert",
+    "value": -0.039,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Brock Purdy",
+    "value": 0.177,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": -0.215,
+    "teamEdge": -0.318,
+    "passEdge": -0.472,
+    "rushEdge": -0.142,
+    "restDiff": 0.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873125",
+   "nflverseGameId": "2026_15_SEA_PHI",
+   "homeTeam": "PHI",
+   "awayTeam": "SEA",
+   "kickoff": "2026-12-19T22:00:00Z",
+   "projectedMargin": -8.98,
+   "projectedTotal": 42.22,
+   "homeWinProbability": 0.231,
+   "marketMargin": -11.5,
+   "marketTotal": 39.5,
+   "homeQb": {
+    "name": "Joe Milton III",
+    "value": -0.093,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Sam Darnold",
+    "value": 0.019,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": -0.112,
+    "teamEdge": -0.315,
+    "passEdge": -0.525,
+    "rushEdge": -0.147,
+    "restDiff": 0.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873126",
+   "nflverseGameId": "2026_15_CHI_BUF",
+   "homeTeam": "BUF",
+   "awayTeam": "CHI",
+   "kickoff": "2026-12-20T01:20:00Z",
+   "projectedMargin": 3.34,
+   "projectedTotal": 49.67,
+   "homeWinProbability": 0.61,
+   "marketMargin": 2.5,
+   "marketTotal": 55.5,
+   "homeQb": {
+    "name": "Josh Allen",
+    "value": 0.083,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Caleb Williams",
+    "value": 0.05,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": 0.033,
+    "teamEdge": 0.055,
+    "passEdge": 0.037,
+    "rushEdge": 0.005,
+    "restDiff": 0.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873127",
+   "nflverseGameId": "2026_15_ATL_WAS",
+   "homeTeam": "WAS",
+   "awayTeam": "ATL",
+   "kickoff": "2026-12-20T18:00:00Z",
+   "projectedMargin": 7.29,
+   "projectedTotal": 43.83,
+   "homeWinProbability": 0.7263,
+   "marketMargin": 5.5,
+   "marketTotal": 41.5,
+   "homeQb": {
+    "name": "Jayden Daniels",
+    "value": -0.017,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Andy Dalton",
+    "value": -0.081,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": 0.064,
+    "teamEdge": 0.12,
+    "passEdge": 0.093,
+    "rushEdge": 0.12,
+    "restDiff": 0.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873128",
+   "nflverseGameId": "2026_15_BAL_PIT",
+   "homeTeam": "PIT",
+   "awayTeam": "BAL",
+   "kickoff": "2026-12-20T18:00:00Z",
+   "projectedMargin": 2.23,
+   "projectedTotal": 45.29,
+   "homeWinProbability": 0.574,
+   "marketMargin": 2.5,
+   "marketTotal": 38.5,
+   "homeQb": {
+    "name": "Mason Rudolph",
+    "value": -0.005,
+    "listed": true,
+    "newStarter": true,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Jacoby Brissett",
+    "value": -0.01,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": 0.005,
+    "teamEdge": 0.092,
+    "passEdge": 0.164,
+    "rushEdge": 0.07,
+    "restDiff": -1.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873129",
+   "nflverseGameId": "2026_15_CIN_CAR",
+   "homeTeam": "CAR",
+   "awayTeam": "CIN",
+   "kickoff": "2026-12-20T18:00:00Z",
+   "projectedMargin": 0.33,
+   "projectedTotal": 51.18,
+   "homeWinProbability": 0.5109,
+   "marketMargin": -3.5,
+   "marketTotal": 55.5,
+   "homeQb": {
+    "name": "Bryce Young",
+    "value": 0.032,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Joe Burrow",
+    "value": 0.09,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": -0.058,
+    "teamEdge": -0.032,
+    "passEdge": -0.109,
+    "rushEdge": 0.116,
+    "restDiff": 0.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873130",
+   "nflverseGameId": "2026_15_CLE_NYG",
+   "homeTeam": "NYG",
+   "awayTeam": "CLE",
+   "kickoff": "2026-12-20T18:00:00Z",
+   "projectedMargin": 0.71,
+   "projectedTotal": 45.83,
+   "homeWinProbability": 0.5238,
+   "marketMargin": 3.0,
+   "marketTotal": 39.5,
+   "homeQb": {
+    "name": "J.J. McCarthy",
+    "value": -0.001,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Shedeur Sanders",
+    "value": -0.004,
+    "listed": true,
+    "newStarter": true,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": 0.003,
+    "teamEdge": -0.081,
+    "passEdge": -0.184,
+    "rushEdge": -0.021,
+    "restDiff": 0.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873131",
+   "nflverseGameId": "2026_15_IND_TEN",
+   "homeTeam": "TEN",
+   "awayTeam": "IND",
+   "kickoff": "2026-12-20T18:00:00Z",
+   "projectedMargin": 1.74,
+   "projectedTotal": 46.35,
+   "homeWinProbability": 0.5579,
+   "marketMargin": 1.5,
+   "marketTotal": 47.5,
+   "homeQb": {
+    "name": "Cam Ward",
+    "value": 0.004,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Anthony Richardson",
+    "value": -0.022,
+    "listed": true,
+    "newStarter": true,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": 0.025,
+    "teamEdge": -0.079,
+    "passEdge": -0.058,
+    "rushEdge": -0.055,
+    "restDiff": 0.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873132",
+   "nflverseGameId": "2026_15_JAX_HOU",
+   "homeTeam": "HOU",
+   "awayTeam": "JAX",
+   "kickoff": "2026-12-20T18:00:00Z",
+   "projectedMargin": -2.81,
+   "projectedTotal": 47.98,
+   "homeWinProbability": 0.407,
+   "marketMargin": -2.5,
+   "marketTotal": 46.5,
+   "homeQb": {
+    "name": "C.J. Stroud",
+    "value": 0.048,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Trevor Lawrence",
+    "value": 0.047,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": 0.001,
+    "teamEdge": -0.108,
+    "passEdge": -0.079,
+    "rushEdge": -0.246,
+    "restDiff": 1.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873133",
+   "nflverseGameId": "2026_15_MIA_GB",
+   "homeTeam": "GB",
+   "awayTeam": "MIA",
+   "kickoff": "2026-12-20T18:00:00Z",
+   "projectedMargin": 12.01,
+   "projectedTotal": 46.06,
+   "homeWinProbability": 0.8332,
+   "marketMargin": 13.5,
+   "marketTotal": 43.5,
+   "homeQb": {
+    "name": "Jordan Love",
+    "value": 0.089,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Kyle McCord",
+    "value": -0.134,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": 0.223,
+    "teamEdge": 0.188,
+    "passEdge": 0.319,
+    "rushEdge": 0.003,
+    "restDiff": 0.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873134",
+   "nflverseGameId": "2026_15_NO_TB",
+   "homeTeam": "TB",
+   "awayTeam": "NO",
+   "kickoff": "2026-12-20T18:00:00Z",
+   "projectedMargin": 7.07,
+   "projectedTotal": 44.57,
+   "homeWinProbability": 0.7206,
+   "marketMargin": 6.5,
+   "marketTotal": 43.5,
+   "homeQb": {
+    "name": "Baker Mayfield",
+    "value": -0.007,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Spencer Rattler",
+    "value": -0.051,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": 0.044,
+    "teamEdge": 0.113,
+    "passEdge": 0.087,
+    "rushEdge": 0.172,
+    "restDiff": 0.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873135",
+   "nflverseGameId": "2026_15_NYJ_ARI",
+   "homeTeam": "ARI",
+   "awayTeam": "NYJ",
+   "kickoff": "2026-12-20T21:05:00Z",
+   "projectedMargin": -0.13,
+   "projectedTotal": 45.26,
+   "homeWinProbability": 0.4958,
+   "marketMargin": -3.5,
+   "marketTotal": 43.5,
+   "homeQb": {
+    "name": "Kedon Slovis",
+    "value": -0.055,
+    "listed": true,
+    "newStarter": true,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Geno Smith",
+    "value": -0.011,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": -0.044,
+    "teamEdge": -0.108,
+    "passEdge": -0.215,
+    "rushEdge": -0.001,
+    "restDiff": 7.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873136",
+   "nflverseGameId": "2026_15_DAL_LA",
+   "homeTeam": "LA",
+   "awayTeam": "DAL",
+   "kickoff": "2026-12-20T21:25:00Z",
+   "projectedMargin": 2.05,
+   "projectedTotal": 52.98,
+   "homeWinProbability": 0.5682,
+   "marketMargin": 3.5,
+   "marketTotal": 51.5,
+   "homeQb": {
+    "name": "Matthew Stafford",
+    "value": 0.018,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Dak Prescott",
+    "value": 0.105,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": -0.086,
+    "teamEdge": 0.136,
+    "passEdge": 0.1,
+    "rushEdge": 0.174,
+    "restDiff": -6.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873137",
+   "nflverseGameId": "2026_15_DEN_LV",
+   "homeTeam": "LV",
+   "awayTeam": "DEN",
+   "kickoff": "2026-12-20T21:25:00Z",
+   "projectedMargin": -7.16,
+   "projectedTotal": 46.02,
+   "homeWinProbability": 0.277,
+   "marketMargin": -6.5,
+   "marketTotal": 45.5,
+   "homeQb": {
+    "name": "Fernando Mendoza",
+    "value": -0.072,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Bo Nix",
+    "value": 0.003,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": -0.075,
+    "teamEdge": -0.22,
+    "passEdge": -0.266,
+    "rushEdge": -0.146,
+    "restDiff": 0.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873138",
+   "nflverseGameId": "2026_15_DET_MIN",
+   "homeTeam": "MIN",
+   "awayTeam": "DET",
+   "kickoff": "2026-12-21T01:20:00Z",
+   "projectedMargin": -1.74,
+   "projectedTotal": 50.86,
+   "homeWinProbability": 0.4419,
+   "marketMargin": 3.5,
+   "marketTotal": 45.5,
+   "homeQb": {
+    "name": "Kirk Cousins",
+    "value": 0.035,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Jared Goff",
+    "value": 0.085,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": -0.05,
+    "teamEdge": -0.102,
+    "passEdge": -0.084,
+    "rushEdge": -0.092,
+    "restDiff": 3.0,
+    "neutralSite": false
+   }
+  },
+  {
+   "gameId": "401873139",
+   "nflverseGameId": "2026_15_NE_KC",
+   "homeTeam": "KC",
+   "awayTeam": "NE",
+   "kickoff": "2026-12-22T01:15:00Z",
+   "projectedMargin": 8.63,
+   "projectedTotal": 45.47,
+   "homeWinProbability": 0.7606,
+   "marketMargin": 10.5,
+   "marketTotal": 38.5,
+   "homeQb": {
+    "name": "Patrick Mahomes",
+    "value": 0.08,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "awayQb": {
+    "name": "Tommy DeVito",
+    "value": -0.09,
+    "listed": true,
+    "newStarter": false,
+    "outName": null,
+    "outReason": null
+   },
+   "factors": {
+    "qbEdge": 0.17,
+    "teamEdge": 0.162,
+    "passEdge": 0.26,
+    "rushEdge": 0.02,
+    "restDiff": -3.0,
+    "neutralSite": false
+   }
+  }
+ ],
+ "teams": []
+}
